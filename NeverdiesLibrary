@@ -1,1 +1,2052 @@
-here
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+
+local FONT = Enum.Font.Code
+local TEXT_SIZE = 13
+
+local C = {
+	Text = Color3.fromRGB(255, 255, 255),
+	TextDisabled = Color3.fromRGB(150, 150, 150),
+	Border = Color3.fromRGB(0, 0, 0),
+	WinTop = Color3.fromRGB(26, 26, 26),
+	WinBot = Color3.fromRGB(26, 26, 26),
+	ChildTop = Color3.fromRGB(55, 55, 55),
+	ChildBot = Color3.fromRGB(40, 40, 40),
+	TabSelTop = Color3.fromRGB(40, 40, 40),
+	TabSelBot = Color3.fromRGB(27, 27, 27),
+	SubTabSelBot = Color3.fromRGB(26, 26, 26),
+	TabUnselTop = Color3.fromRGB(59, 59, 59),
+	TabUnselBot = Color3.fromRGB(39, 39, 39),
+	AccentTop = Color3.fromRGB(147, 130, 246),
+	AccentBot = Color3.fromRGB(100, 88, 167),
+	AccentHovTop = Color3.fromRGB(165, 150, 255),
+	AccentHovBot = Color3.fromRGB(120, 105, 200),
+	AccentActTop = Color3.fromRGB(110, 95, 190),
+	AccentActBot = Color3.fromRGB(80, 68, 140),
+	OffTop = Color3.fromRGB(39, 39, 39),
+	OffBot = Color3.fromRGB(27, 27, 27),
+	Track = Color3.fromRGB(40, 40, 40),
+	PopupBg = Color3.fromRGB(33, 33, 33),
+	PopupFrame = Color3.fromRGB(40, 40, 40),
+	HeaderHover = Color3.fromRGB(45, 45, 45),
+	HeaderActive = Color3.fromRGB(50, 50, 50),
+	BtnTop = Color3.fromRGB(38, 38, 38),
+	BtnBot = Color3.fromRGB(26, 26, 26),
+	BtnHovTop = Color3.fromRGB(45, 45, 45),
+	BtnHovBot = Color3.fromRGB(33, 33, 33),
+	BtnActTop = Color3.fromRGB(20, 20, 20),
+	BtnActBot = Color3.fromRGB(30, 30, 30),
+	ScrollBg = Color3.fromRGB(20, 20, 20),
+	ScrollGrab = Color3.fromRGB(55, 55, 55),
+	ScrollHover = Color3.fromRGB(70, 70, 70),
+	ScrollActive = Color3.fromRGB(85, 85, 85),
+	NotificationText = Color3.fromRGB(177, 177, 188),
+}
+
+local L = {
+	window_w = 540,
+	window_h = 340,
+	title_h = 28,
+	tabs_w = 122,
+	tabs_h = 304,
+	tab_h = 24,
+	subtabs_w = 401,
+	subtabs_h = 26,
+	child_h = 270,
+	child1_w = 199,
+	child2_w = 198,
+	section_h = 22,
+	row_h = 22,
+	control_box = 15,
+	slider_w = 186,
+	slider_h = 8,
+	button_w = 186,
+	button_h = 17,
+	gutter = 5,
+	pad = 6,
+}
+
+local function clamp(v, lo, hi)
+	if v < lo then return lo end
+	if v > hi then return hi end
+	return v
+end
+
+local function visible_label(label)
+	local s = tostring(label or "")
+	local pos = string.find(s, "##", 1, true)
+	if pos then return string.sub(s, 1, pos - 1) end
+	return s
+end
+
+local function newFrame(name)
+	local f = Instance.new("Frame")
+	f.Name = name or "Frame"
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	return f
+end
+
+local function newLabel(parent, text, x, y, w, h, alignX, color, zindex)
+	local t = Instance.new("TextLabel")
+	t.Name = "Label"
+	t.BackgroundTransparency = 1
+	t.BorderSizePixel = 0
+	t.Text = text or ""
+	t.Font = FONT
+	t.TextSize = TEXT_SIZE
+	t.TextColor3 = color or C.Text
+	t.TextXAlignment = alignX or Enum.TextXAlignment.Left
+	t.TextYAlignment = Enum.TextYAlignment.Center
+	t.RichText = false
+	t.Active = false
+	t.Position = UDim2.fromOffset(x, y)
+	t.Size = UDim2.fromOffset(w, h)
+	t.ZIndex = zindex or 2
+	t.Parent = parent
+	return t
+end
+
+local function newStroke(obj, color, thickness)
+	local s = Instance.new("UIStroke")
+	s.Color = color or C.Border
+	s.Thickness = thickness or 1
+	s.Transparency = 0
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = obj
+	return s
+end
+
+local function gradientSequence(top, bottom)
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, top),
+		ColorSequenceKeypoint.new(1, bottom),
+	})
+end
+
+local function newGradient(obj, top, bottom, rotation)
+	local g = Instance.new("UIGradient")
+	g.Rotation = rotation or 90
+	g.Color = gradientSequence(top, bottom)
+	g.Parent = obj
+	return g
+end
+
+local function setGradient(gradient, top, bottom)
+	gradient.Color = gradientSequence(top, bottom)
+end
+
+local function newHit(parent, x, y, w, h, zindex)
+	local b = Instance.new("TextButton")
+	b.Name = "Hit"
+	b.BackgroundTransparency = 1
+	b.BorderSizePixel = 0
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.TextTransparency = 1
+	b.Position = UDim2.fromOffset(x, y)
+	b.Size = UDim2.fromOffset(w, h)
+	b.ZIndex = zindex or 5
+	b.Parent = parent
+	return b
+end
+
+local function viewportSize()
+	local cam = Workspace.CurrentCamera
+	if cam then return cam.ViewportSize end
+	local ok, size = pcall(function()
+		return UserInputService:GetViewportSize()
+	end)
+	if ok and typeof(size) == "Vector2" then return size end
+	return Vector2.new(1280, 720)
+end
+
+local function getGuiParent()
+	if typeof(gethui) == "function" then
+		local ok, hui = pcall(gethui)
+		if ok and hui then return hui end
+	end
+	local ok, core = pcall(function()
+		return game:GetService("CoreGui")
+	end)
+	if ok and core then return core end
+	return LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local function hsvToRgb(h, s, v)
+	h = (h % 1) * 6
+	local i = math.floor(h)
+	local f = h - i
+	local p = v * (1 - s)
+	local q = v * (1 - f * s)
+	local t = v * (1 - (1 - f) * s)
+	if i == 0 then return v, t, p
+	elseif i == 1 then return q, v, p
+	elseif i == 2 then return p, v, t
+	elseif i == 3 then return p, q, v
+	elseif i == 4 then return t, p, v
+	else return v, p, q
+	end
+end
+
+local function rgbToHsv(r, g, b)
+	local mx = math.max(r, g, b)
+	local mn = math.min(r, g, b)
+	local d = mx - mn
+	local h = 0
+	if d > 0 then
+		if mx == r then
+			h = ((g - b) / d) % 6
+		elseif mx == g then
+			h = (b - r) / d + 2
+		else
+			h = (r - g) / d + 4
+		end
+		h = h / 6
+	end
+	local s = 0
+	if mx > 0 then s = d / mx end
+	return h, s, mx
+end
+
+local DIGIT_KEYS = {
+	Zero = "0", One = "1", Two = "2", Three = "3", Four = "4",
+	Five = "5", Six = "6", Seven = "7", Eight = "8", Nine = "9",
+}
+
+local SPECIAL_KEYS = {
+	LeftShift = "sht", RightShift = "sht",
+	LeftControl = "ctl", RightControl = "ctl",
+	LeftAlt = "alt", RightAlt = "alt",
+	Space = "spc",
+	Return = "ent", KeypadEnter = "ent",
+	Backspace = "bac", Delete = "del", Tab = "tab", Escape = "esc",
+	Up = "up", Down = "dow", Left = "lef", Right = "rig",
+	Home = "hom", End = "end", PageUp = "pgu", PageDown = "pgd",
+	Insert = "ins", CapsLock = "cap",
+	MouseButton1 = "m1", MouseButton2 = "m2", MouseButton3 = "m3",
+	MouseButton4 = "m4", MouseButton5 = "m5",
+}
+
+local function keyName(key)
+	if key == nil or key == false or key == 0 then return "[-]" end
+	if typeof(key) == "EnumItem" then
+		local name = key.Name
+		if SPECIAL_KEYS[name] then return "[" .. SPECIAL_KEYS[name] .. "]" end
+		if DIGIT_KEYS[name] then return "[" .. DIGIT_KEYS[name] .. "]" end
+		if string.sub(name, 1, 6) == "Keypad" and string.len(name) == 7 then
+			return "[kp" .. string.lower(string.sub(name, 7)) .. "]"
+		end
+		local lower = string.lower(name)
+		return "[" .. string.sub(lower, 1, 3) .. "]"
+	end
+	local lower = string.lower(tostring(key))
+	return "[" .. string.sub(lower, 1, 3) .. "]"
+end
+
+local function inputMatchesKey(input, key)
+	if key == nil or typeof(key) ~= "EnumItem" then return false end
+	if key.EnumType == Enum.KeyCode then
+		return input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == key
+	end
+	if key.EnumType == Enum.UserInputType then
+		return input.UserInputType == key
+	end
+	return false
+end
+
+local Window = {}
+Window.__index = Window
+local Tab = {}
+Tab.__index = Tab
+local SubTab = {}
+SubTab.__index = SubTab
+local Column = {}
+Column.__index = Column
+local Section = {}
+Section.__index = Section
+
+local NeverdiesUI = {}
+NeverdiesUI.__index = NeverdiesUI
+
+function NeverdiesUI.rgb(r, g, b, a)
+	return { (r or 255) / 255, (g or 255) / 255, (b or 255) / 255, a == nil and 1 or a }
+end
+
+function NeverdiesUI.fromColor3(color, a)
+	return { color.R, color.G, color.B, a == nil and 1 or a }
+end
+
+function NeverdiesUI.toColor3(color)
+	if not color then return Color3.new(1, 1, 1) end
+	return Color3.new(color[1] or 1, color[2] or 1, color[3] or 1)
+end
+
+function NeverdiesUI.keyName(key)
+	return keyName(key)
+end
+
+function NeverdiesUI.inputMatchesKey(input, key)
+	return inputMatchesKey(input, key)
+end
+
+function Column.new(window, host, width, height)
+	local self = setmetatable({}, Column)
+	self.Window = window
+	self.Width = width
+	self.Height = height
+	self.Cursor = 0
+	self.Scroll = 0
+	self.Widgets = {}
+	self.Dragging = false
+
+	local wrapper = newFrame("Column")
+	wrapper.Size = UDim2.fromOffset(width, height)
+	wrapper.Position = UDim2.fromOffset(0, 0)
+	wrapper.Visible = false
+	wrapper.Parent = host
+	self.Wrapper = wrapper
+
+	local viewport = newFrame("Viewport")
+	viewport.Size = UDim2.fromScale(1, 1)
+	viewport.ClipsDescendants = true
+	viewport.Parent = wrapper
+	self.Viewport = viewport
+
+	local content = newFrame("Content")
+	content.Position = UDim2.fromOffset(0, 0)
+	content.Size = UDim2.fromOffset(width, 0)
+	content.Parent = viewport
+	self.Content = content
+
+	local track = newFrame("ScrollTrack")
+	track.BackgroundTransparency = 0
+	track.BackgroundColor3 = C.ScrollBg
+	track.Position = UDim2.new(1, -10, 0, 0)
+	track.Size = UDim2.fromOffset(10, height)
+	track.ZIndex = 8
+	track.Visible = false
+	track.Parent = wrapper
+	self.Track = track
+
+	local grab = Instance.new("TextButton")
+	grab.Name = "ScrollGrab"
+	grab.BackgroundColor3 = C.ScrollGrab
+	grab.BorderSizePixel = 0
+	grab.Text = ""
+	grab.AutoButtonColor = false
+	grab.Size = UDim2.new(1, 0, 0, 20)
+	grab.Position = UDim2.fromOffset(0, 0)
+	grab.ZIndex = 9
+	grab.Visible = false
+	grab.Parent = track
+	self.Grab = grab
+
+	grab.MouseEnter:Connect(function()
+		if not self.Dragging then
+			grab.BackgroundColor3 = C.ScrollHover
+		end
+	end)
+	grab.MouseLeave:Connect(function()
+		if not self.Dragging then
+			grab.BackgroundColor3 = C.ScrollGrab
+		end
+	end)
+	grab.MouseButton1Down:Connect(function()
+		self.Dragging = true
+		grab.BackgroundColor3 = C.ScrollActive
+		local mouse = UserInputService:GetMouseLocation()
+		window:StartDrag({
+			kind = "scroll",
+			column = self,
+			grabOffset = mouse.Y - grab.AbsolutePosition.Y,
+		})
+	end)
+
+	return self
+end
+
+function Column:UpdateScrollbar()
+	local overflow = self.Cursor > self.Height
+	self.Track.Visible = overflow
+	self.Grab.Visible = overflow
+	if not overflow then
+		self.Scroll = 0
+		self.Content.Position = UDim2.fromOffset(0, 0)
+		return
+	end
+
+	local maxScroll = self.Cursor - self.Height
+	self.Scroll = clamp(self.Scroll, 0, maxScroll)
+	local thumbH = math.max(18, self.Height * (self.Height / self.Cursor))
+	local travel = self.Height - thumbH
+	local ratio = maxScroll > 0 and (self.Scroll / maxScroll) or 0
+	self.Grab.Size = UDim2.new(1, 0, 0, math.floor(thumbH + 0.5))
+	self.Grab.Position = UDim2.fromOffset(0, math.floor(travel * ratio + 0.5))
+	self.Content.Position = UDim2.fromOffset(0, -math.floor(self.Scroll + 0.5))
+end
+
+function Column:ScrollBy(delta)
+	local maxScroll = math.max(0, self.Cursor - self.Height)
+	if maxScroll <= 0 then return end
+	self.Scroll = clamp(self.Scroll + delta, 0, maxScroll)
+	self:UpdateScrollbar()
+end
+
+function Column:SetScrollFromMouse(mouseY, grabOffset)
+	local maxScroll = self.Cursor - self.Height
+	if maxScroll <= 0 then return end
+	local thumbH = math.max(18, self.Height * (self.Height / self.Cursor))
+	local travel = math.max(1, self.Height - thumbH)
+	local relative = (mouseY - grabOffset) - self.Track.AbsolutePosition.Y
+	local ratio = clamp(relative / travel, 0, 1)
+	self.Scroll = ratio * maxScroll
+	self:UpdateScrollbar()
+end
+
+function Column:MouseOver(mouse)
+	if not self.Wrapper.Visible then return false end
+	local p = self.Wrapper.AbsolutePosition
+	local s = self.Wrapper.AbsoluteSize
+	return mouse.X >= p.X and mouse.X <= p.X + s.X and mouse.Y >= p.Y and mouse.Y <= p.Y + s.Y
+end
+
+function Column:Show(visible)
+	self.Wrapper.Visible = visible
+	if visible then
+		self:UpdateScrollbar()
+	end
+end
+
+function Column:AddWidget(frame, height, updateFn)
+	frame.BackgroundTransparency = 1
+	frame.BorderSizePixel = 0
+	frame.Position = UDim2.fromOffset(0, self.Cursor)
+	frame.Size = UDim2.fromOffset(self.Width, height)
+	frame.Parent = self.Content
+	frame.ZIndex = 2
+	self.Cursor = self.Cursor + height
+	self.Content.Size = UDim2.fromOffset(self.Width, self.Cursor)
+	self:UpdateScrollbar()
+	if updateFn then
+		self.Widgets[#self.Widgets + 1] = updateFn
+		pcall(updateFn)
+	end
+end
+
+function Column:Update()
+	for i = 1, #self.Widgets do
+		pcall(self.Widgets[i])
+	end
+end
+
+function Column:Section(title)
+	local w = self.Width
+	local root = newFrame("Section")
+	local line = newFrame("Line")
+	line.BackgroundTransparency = 0
+	line.BackgroundColor3 = C.Border
+	line.Position = UDim2.fromOffset(0, L.section_h - 1)
+	line.Size = UDim2.fromOffset(w, 1)
+	line.ZIndex = 2
+	line.Parent = root
+	newLabel(root, visible_label(title), 8, 0, w - 12, L.section_h, Enum.TextXAlignment.Left, C.Text, 2)
+	self:AddWidget(root, L.section_h, nil)
+end
+
+function Section.new(window, column)
+	return setmetatable({ Window = window, Column = column }, Section)
+end
+
+function Section:checkbox(label, state, key, callback)
+	local w = self.Column.Width
+	local root = newFrame("Checkbox")
+	local box = newFrame("Box")
+	box.BackgroundTransparency = 0
+	box.BackgroundColor3 = Color3.new(1, 1, 1)
+	box.Position = UDim2.fromOffset(2, 3.5)
+	box.Size = UDim2.fromOffset(L.control_box, L.control_box)
+	box.Parent = root
+	box.ZIndex = 2
+	local grad = newGradient(box, C.OffTop, C.OffBot)
+	newStroke(box)
+
+	newLabel(root, visible_label(label), 23, 0, math.max(1, w - 26), L.row_h, Enum.TextXAlignment.Left, C.Text, 2)
+
+	local hit = newHit(root, 2, 3.5, L.control_box, L.control_box, 5)
+	local lastOn = nil
+	local function refresh()
+		local on = state[key] == true
+		if on ~= lastOn then
+			lastOn = on
+			setGradient(grad, on and C.AccentTop or C.OffTop, on and C.AccentBot or C.OffBot)
+		end
+	end
+	hit.MouseButton1Click:Connect(function()
+		state[key] = not (state[key] == true)
+		refresh()
+		if callback then pcall(callback, state[key]) end
+	end)
+	self.Column:AddWidget(root, L.row_h, refresh)
+end
+
+function Section:checkbox_color(label, state, key, color, callback, colorCallback)
+	local w = self.Column.Width
+	local root = newFrame("CheckboxColor")
+	local box = newFrame("Box")
+	box.BackgroundTransparency = 0
+	box.BackgroundColor3 = Color3.new(1, 1, 1)
+	box.Position = UDim2.fromOffset(2, 3.5)
+	box.Size = UDim2.fromOffset(L.control_box, L.control_box)
+	box.Parent = root
+	box.ZIndex = 2
+	local grad = newGradient(box, C.OffTop, C.OffBot)
+	newStroke(box)
+
+	local swatchW = 24
+	local swatchH = 12
+	local swatchX = w - 6 - swatchW
+	local swatchY = (L.row_h - swatchH) * 0.5
+	local swatch = newFrame("Swatch")
+	swatch.BackgroundTransparency = 0
+	swatch.Position = UDim2.fromOffset(swatchX, swatchY)
+	swatch.Size = UDim2.fromOffset(swatchW, swatchH)
+	swatch.Parent = root
+	swatch.ZIndex = 2
+	newStroke(swatch)
+
+	newLabel(root, visible_label(label), 23, 0, math.max(1, swatchX - 26), L.row_h, Enum.TextXAlignment.Left, C.Text, 2)
+
+	local hitBox = newHit(root, 2, 3.5, L.control_box, L.control_box, 5)
+	local hitSwatch = newHit(root, swatchX, swatchY, swatchW, swatchH, 5)
+
+	local lastOn = nil
+	local lastColor = nil
+	local function refresh()
+		local on = state[key] == true
+		if on ~= lastOn then
+			lastOn = on
+			setGradient(grad, on and C.AccentTop or C.OffTop, on and C.AccentBot or C.OffBot)
+		end
+		local r = clamp(tonumber(color[1]) or 1, 0, 1)
+		local g = clamp(tonumber(color[2]) or 1, 0, 1)
+		local b = clamp(tonumber(color[3]) or 1, 0, 1)
+		local a = clamp(tonumber(color[4]) or 1, 0, 1)
+		local sig = string.format("%.4f,%.4f,%.4f,%.4f", r, g, b, a)
+		if sig ~= lastColor then
+			lastColor = sig
+			swatch.BackgroundColor3 = Color3.new(r, g, b)
+			swatch.BackgroundTransparency = 1 - a
+		end
+	end
+
+	hitBox.MouseButton1Click:Connect(function()
+		state[key] = not (state[key] == true)
+		refresh()
+		if callback then pcall(callback, state[key]) end
+	end)
+	hitSwatch.MouseButton1Click:Connect(function()
+		self.Window:OpenColorPicker(hitSwatch, color, function(c)
+			refresh()
+			if colorCallback then pcall(colorCallback, c) end
+		end)
+	end)
+
+	self.Column:AddWidget(root, L.row_h, refresh)
+end
+
+function Section:checkbox_keybind(label, state, key, keyState, keyField, modeField, callback, keyCallback, modeCallback)
+	local w = self.Column.Width
+	local root = newFrame("CheckboxKeybind")
+	local box = newFrame("Box")
+	box.BackgroundTransparency = 0
+	box.BackgroundColor3 = Color3.new(1, 1, 1)
+	box.Position = UDim2.fromOffset(2, 3.5)
+	box.Size = UDim2.fromOffset(L.control_box, L.control_box)
+	box.Parent = root
+	box.ZIndex = 2
+	local grad = newGradient(box, C.OffTop, C.OffBot)
+	newStroke(box)
+
+	newLabel(root, visible_label(label), 23, 0, math.max(1, w - 26 - 40), L.row_h, Enum.TextXAlignment.Left, C.Text, 2)
+
+	local keyLabel = newLabel(root, "[-]", 0, 0, 16, L.row_h, Enum.TextXAlignment.Right, C.Text, 2)
+	local keyHit = newHit(root, 0, 0, 16, L.row_h, 5)
+
+	local hitBox = newHit(root, 2, 3.5, L.control_box, L.control_box, 5)
+
+	local lastOn = nil
+	local lastKeyText = nil
+	local function refresh()
+		local on = state[key] == true
+		if on ~= lastOn then
+			lastOn = on
+			setGradient(grad, on and C.AccentTop or C.OffTop, on and C.AccentBot or C.OffBot)
+		end
+		local capturing = self.Window:IsCapturing(keyState, keyField)
+		local text = capturing and "[.]" or keyName(keyState[keyField])
+		if text ~= lastKeyText then
+			lastKeyText = text
+			keyLabel.Text = text
+			local kw = math.max(16, #text * 8 + 2)
+			local x = w - 4 - kw
+			keyLabel.Position = UDim2.fromOffset(x, 0)
+			keyLabel.Size = UDim2.fromOffset(kw, L.row_h)
+			keyHit.Position = UDim2.fromOffset(x, 0)
+			keyHit.Size = UDim2.fromOffset(kw, L.row_h)
+		end
+	end
+
+	hitBox.MouseButton1Click:Connect(function()
+		state[key] = not (state[key] == true)
+		refresh()
+		if callback then pcall(callback, state[key]) end
+	end)
+	keyHit.MouseButton1Click:Connect(function()
+		self.Window:ToggleCapture(keyState, keyField, modeField, keyCallback, refresh)
+	end)
+	keyHit.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton2 then
+			self.Window:OpenModePopup(keyHit, keyState, modeField, modeCallback)
+		end
+	end)
+
+	self.Column:AddWidget(root, L.row_h, refresh)
+end
+
+function Section:keybind(label, keyState, keyField, modeField, keyCallback, modeCallback)
+	local w = self.Column.Width
+	local root = newFrame("Keybind")
+	newLabel(root, visible_label(label), 7, 0, math.max(1, w - 14 - 40), L.row_h, Enum.TextXAlignment.Left, C.Text, 2)
+
+	local keyLabel = newLabel(root, "[-]", 0, 0, 16, L.row_h, Enum.TextXAlignment.Right, C.Text, 2)
+	local keyHit = newHit(root, 0, 0, 16, L.row_h, 5)
+
+	local lastKeyText = nil
+	local function refresh()
+		local capturing = self.Window:IsCapturing(keyState, keyField)
+		local text = capturing and "[.]" or keyName(keyState[keyField])
+		if text ~= lastKeyText then
+			lastKeyText = text
+			keyLabel.Text = text
+			local kw = math.max(16, #text * 8 + 2)
+			local x = w - 7 - kw
+			keyLabel.Position = UDim2.fromOffset(x, 0)
+			keyLabel.Size = UDim2.fromOffset(kw, L.row_h)
+			keyHit.Position = UDim2.fromOffset(x, 0)
+			keyHit.Size = UDim2.fromOffset(kw, L.row_h)
+		end
+	end
+
+	keyHit.MouseButton1Click:Connect(function()
+		self.Window:ToggleCapture(keyState, keyField, modeField, keyCallback, refresh)
+	end)
+	keyHit.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton2 then
+			self.Window:OpenModePopup(keyHit, keyState, modeField, modeCallback)
+		end
+	end)
+
+	self.Column:AddWidget(root, L.row_h, refresh)
+end
+
+function Section:colorpicker(label, color, onChange)
+	local w = self.Column.Width
+	local root = newFrame("Colorpicker")
+	newLabel(root, visible_label(label), 7, 0, math.max(1, w - 14 - 40), L.row_h, Enum.TextXAlignment.Left, C.Text, 2)
+
+	local swatchW = 30
+	local swatchH = L.control_box
+	local swatchX = w - 8 - swatchW
+	local swatchY = (L.row_h - swatchH) * 0.5
+	local swatch = newFrame("Swatch")
+	swatch.BackgroundTransparency = 0
+	swatch.Position = UDim2.fromOffset(swatchX, swatchY)
+	swatch.Size = UDim2.fromOffset(swatchW, swatchH)
+	swatch.ZIndex = 2
+	swatch.Parent = root
+	newStroke(swatch)
+
+	local hit = newHit(root, swatchX, swatchY, swatchW, swatchH, 5)
+	local lastColor = nil
+	local function refresh()
+		local r = clamp(tonumber(color[1]) or 1, 0, 1)
+		local g = clamp(tonumber(color[2]) or 1, 0, 1)
+		local b = clamp(tonumber(color[3]) or 1, 0, 1)
+		local a = clamp(tonumber(color[4]) or 1, 0, 1)
+		local sig = string.format("%.4f,%.4f,%.4f,%.4f", r, g, b, a)
+		if sig ~= lastColor then
+			lastColor = sig
+			swatch.BackgroundColor3 = Color3.new(r, g, b)
+			swatch.BackgroundTransparency = 1 - a
+		end
+	end
+
+	hit.MouseButton1Click:Connect(function()
+		self.Window:OpenColorPicker(hit, color, function(c)
+			refresh()
+			if onChange then pcall(onChange, c) end
+		end)
+	end)
+
+	self.Column:AddWidget(root, L.row_h, refresh)
+end
+
+local function makeSlider(section, label, state, key, minVal, maxVal, isFloat, fmt, callback)
+	local w = section.Column.Width
+	local root = newFrame(isFloat and "SliderFloat" or "SliderInt")
+	newLabel(root, visible_label(label), 7, 2, math.max(1, w - 14), 15, Enum.TextXAlignment.Left, C.Text, 2)
+
+	local valueLabel = newLabel(root, "", 0, 2, 64, 15, Enum.TextXAlignment.Right, C.Text, 2)
+	valueLabel.AnchorPoint = Vector2.new(1, 0)
+	valueLabel.Position = UDim2.new(1, -8, 0, 2)
+
+	local trackOuter = newFrame("Track")
+	trackOuter.Position = UDim2.fromOffset(7, 19)
+	trackOuter.Size = UDim2.fromOffset(L.slider_w, L.slider_h)
+	trackOuter.Parent = root
+	trackOuter.ZIndex = 2
+
+	local bg = newFrame("Bg")
+	bg.BackgroundTransparency = 0
+	bg.BackgroundColor3 = C.Track
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.Parent = trackOuter
+	bg.ZIndex = 1
+
+	local fill = newFrame("Fill")
+	fill.BackgroundTransparency = 0
+	fill.BackgroundColor3 = Color3.new(1, 1, 1)
+	fill.Position = UDim2.fromOffset(0, 0)
+	fill.Size = UDim2.fromOffset(0, L.slider_h)
+	fill.Parent = trackOuter
+	fill.ZIndex = 2
+	newGradient(fill, C.AccentTop, C.AccentBot)
+
+	local divider = newFrame("Divider")
+	divider.BackgroundTransparency = 0
+	divider.BackgroundColor3 = C.Border
+	divider.Size = UDim2.fromOffset(1, L.slider_h)
+	divider.Position = UDim2.fromOffset(0, 0)
+	divider.Parent = trackOuter
+	divider.ZIndex = 3
+	divider.Visible = false
+
+	local border = newFrame("Border")
+	border.Size = UDim2.fromScale(1, 1)
+	border.Parent = trackOuter
+	border.ZIndex = 4
+	newStroke(border)
+
+	local hit = newHit(trackOuter, 0, 0, L.slider_w, L.slider_h, 5)
+
+	if state[key] == nil then
+		state[key] = minVal
+	end
+	if not isFloat then
+		state[key] = clamp(math.floor(tonumber(state[key]) or minVal), minVal, maxVal)
+	else
+		state[key] = clamp(tonumber(state[key]) or minVal, minVal, maxVal)
+	end
+
+	local lastText = nil
+	local function refresh()
+		local v = clamp(tonumber(state[key]) or minVal, minVal, maxVal)
+		local text
+		if isFloat then
+			text = string.format(fmt or "%.2f", v)
+		else
+			text = tostring(math.floor(v + 0.5))
+		end
+		if text ~= lastText then
+			lastText = text
+			valueLabel.Text = text
+		end
+		local range = maxVal - minVal
+		local ratio = range ~= 0 and ((v - minVal) / range) or 0
+		ratio = clamp(ratio, 0, 1)
+		local fillW = math.floor(L.slider_w * ratio)
+		fill.Visible = fillW > 0
+		fill.Size = UDim2.fromOffset(fillW, L.slider_h)
+		divider.Visible = ratio > 0 and ratio < 1
+		divider.Position = UDim2.fromOffset(math.min(L.slider_w - 1, fillW), 0)
+	end
+
+	local function setFromMouse(mouseX)
+		local ratio = clamp((mouseX - trackOuter.AbsolutePosition.X) / L.slider_w, 0, 1)
+		local raw = minVal + ratio * (maxVal - minVal)
+		local value
+		if isFloat then
+			value = clamp(raw, minVal, maxVal)
+		else
+			value = math.floor(clamp(raw, minVal, maxVal))
+		end
+		local old = state[key]
+		if value ~= old then
+			state[key] = value
+			refresh()
+			if callback then pcall(callback, value) end
+		end
+	end
+
+	hit.MouseButton1Down:Connect(function()
+		section.Window:StartDrag({ kind = "slider", setter = setFromMouse })
+		setFromMouse(UserInputService:GetMouseLocation().X)
+	end)
+
+	section.Column:AddWidget(root, 31, refresh)
+end
+
+function Section:slider_int(label, state, key, minVal, maxVal, callback)
+	makeSlider(self, label, state, key, minVal, maxVal, false, nil, callback)
+end
+
+function Section:slider_float(label, state, key, minVal, maxVal, fmt, callback)
+	if type(fmt) == "function" then
+		callback = fmt
+		fmt = nil
+	end
+	makeSlider(self, label, state, key, minVal, maxVal, true, fmt or "%.2f", callback)
+end
+
+local function makeButton(section, label, accent, callback)
+	local root = newFrame(accent and "AccentButton" or "Button")
+	local b = Instance.new("TextButton")
+	b.Name = "Button"
+	b.AutoButtonColor = false
+	b.BorderSizePixel = 0
+	b.BackgroundColor3 = Color3.new(1, 1, 1)
+	b.Text = ""
+	b.Position = UDim2.fromOffset(7, (L.row_h - L.button_h) * 0.5)
+	b.Size = UDim2.fromOffset(L.button_w, L.button_h)
+	b.ZIndex = 2
+	b.Parent = root
+	local grad = newGradient(b, accent and C.AccentTop or C.BtnTop, accent and C.AccentBot or C.BtnBot)
+	newStroke(b)
+	newLabel(b, visible_label(label), 0, 0, L.button_w, L.button_h, Enum.TextXAlignment.Center, C.Text, 3)
+
+	local hovered = false
+	local pressed = false
+	local function apply()
+		if accent then
+			if pressed then
+				setGradient(grad, C.AccentActTop, C.AccentActBot)
+			elseif hovered then
+				setGradient(grad, C.AccentHovTop, C.AccentHovBot)
+			else
+				setGradient(grad, C.AccentTop, C.AccentBot)
+			end
+		else
+			if pressed then
+				setGradient(grad, C.BtnActTop, C.BtnActBot)
+			elseif hovered then
+				setGradient(grad, C.BtnHovTop, C.BtnHovBot)
+			else
+				setGradient(grad, C.BtnTop, C.BtnBot)
+			end
+		end
+	end
+
+	b.MouseEnter:Connect(function()
+		hovered = true
+		apply()
+	end)
+	b.MouseLeave:Connect(function()
+		hovered = false
+		pressed = false
+		apply()
+	end)
+	b.MouseButton1Down:Connect(function()
+		pressed = true
+		apply()
+	end)
+	b.MouseButton1Up:Connect(function()
+		pressed = false
+		apply()
+	end)
+	b.MouseButton1Click:Connect(function()
+		if callback then pcall(callback) end
+	end)
+
+	section.Column:AddWidget(root, L.row_h, nil)
+end
+
+function Section:button(label, callback)
+	makeButton(self, label, false, callback)
+end
+
+function Section:accent_button(label, callback)
+	makeButton(self, label, true, callback)
+end
+
+function Section:combo(label, state, key, items, callback)
+	local w = self.Column.Width
+	local root = newFrame("Combo")
+	newLabel(root, visible_label(label), 7, 2, math.max(1, w - 14), 15, Enum.TextXAlignment.Left, C.Text, 2)
+
+	local box = newFrame("Box")
+	box.BackgroundTransparency = 0
+	box.BackgroundColor3 = Color3.new(1, 1, 1)
+	box.Position = UDim2.fromOffset(7, 19)
+	box.Size = UDim2.fromOffset(L.slider_w, 14)
+	box.Parent = root
+	box.ZIndex = 2
+	local grad = newGradient(box, C.BtnTop, C.BtnBot)
+	newStroke(box)
+
+	local preview = newLabel(box, "-", 4, 0, L.slider_w - 8, 14, Enum.TextXAlignment.Left, C.Text, 3)
+	preview.Active = false
+
+	local hit = newHit(root, 7, 19, L.slider_w, 14, 5)
+	hit.MouseEnter:Connect(function()
+		setGradient(grad, C.BtnHovTop, C.BtnHovBot)
+	end)
+	hit.MouseLeave:Connect(function()
+		setGradient(grad, C.BtnTop, C.BtnBot)
+	end)
+
+	if state[key] == nil or type(state[key]) ~= "number" then
+		state[key] = 1
+	end
+
+	local lastText = nil
+	local function refresh()
+		local idx = tonumber(state[key]) or 1
+		local text = items[idx] or "-"
+		if text ~= lastText then
+			lastText = text
+			preview.Text = text
+		end
+	end
+
+	hit.MouseButton1Click:Connect(function()
+		setGradient(grad, C.BtnTop, C.BtnBot)
+		self.Window:OpenComboPopup(hit, items, state[key], function(index, value)
+			state[key] = index
+			refresh()
+			if callback then pcall(callback, index, value) end
+		end)
+	end)
+
+	self.Column:AddWidget(root, 37, refresh)
+end
+
+function Section:text_input(label, state, key, callback)
+	local w = self.Column.Width
+	local vis = visible_label(label)
+	local hasLabel = vis ~= ""
+	local root = newFrame("TextInput")
+	if hasLabel then
+		newLabel(root, vis, 7, 2, math.max(1, w - 14), 15, Enum.TextXAlignment.Left, C.Text, 2)
+	end
+	local boxY = hasLabel and 19 or 2
+	local box = Instance.new("TextBox")
+	box.Name = "Field"
+	box.BackgroundTransparency = 0
+	box.BackgroundColor3 = C.Track
+	box.BorderSizePixel = 0
+	box.TextColor3 = C.Text
+	box.Font = FONT
+	box.TextSize = TEXT_SIZE
+	box.Text = ""
+	box.PlaceholderText = ""
+	box.ClearTextOnFocus = false
+	box.MultiLine = false
+	box.TextEditable = true
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.Position = UDim2.fromOffset(7, boxY)
+	box.Size = UDim2.fromOffset(L.slider_w, 16)
+	box.ZIndex = 2
+	box.Parent = root
+	local stroke = newStroke(box)
+
+	if state[key] == nil then
+		state[key] = ""
+	end
+	box.Text = tostring(state[key])
+
+	box.Focused:Connect(function()
+		stroke.Color = C.AccentTop
+	end)
+	box.FocusLost:Connect(function()
+		stroke.Color = C.Border
+		state[key] = box.Text
+		if callback then pcall(callback, box.Text) end
+	end)
+
+	local function refresh()
+		if not box:IsFocused() then
+			local text = tostring(state[key] or "")
+			if box.Text ~= text then
+				box.Text = text
+			end
+		end
+	end
+
+	self.Column:AddWidget(root, hasLabel and 39 or 22, refresh)
+end
+
+function SubTab:Section(title, side)
+	local col = self.Left
+	if side == "right" or side == 2 or side == "r" then
+		col = self.Right
+	end
+	local section = Section.new(self.Window, col)
+	col:Section(title)
+	return section
+end
+
+function Tab:RelayoutSubtabs()
+	local n = #self.Subtabs
+	if n == 0 then return end
+	local total = L.subtabs_w + n - 1
+	local base = math.floor(total / n)
+	local extra = total - base * n
+	local x = 0
+	for i, sub in ipairs(self.Subtabs) do
+		local w = base + (i <= extra and 1 or 0)
+		sub.Width = w
+		sub.Button.Position = UDim2.fromOffset(x, 0)
+		sub.Button.Size = UDim2.fromOffset(w, L.subtabs_h)
+		x = x + w - 1
+	end
+end
+
+function Tab:Subtab(label)
+	local window = self.Window
+	local index = #self.Subtabs + 1
+	local display = visible_label(label)
+
+	local btn = Instance.new("TextButton")
+	btn.Name = "Subtab" .. index
+	btn.AutoButtonColor = false
+	btn.BorderSizePixel = 0
+	btn.BackgroundColor3 = Color3.new(1, 1, 1)
+	btn.Text = ""
+	btn.Position = UDim2.fromOffset(0, 0)
+	btn.Size = UDim2.fromOffset(134, L.subtabs_h)
+	btn.ZIndex = 3 + index
+	btn.Parent = self.Row
+	local grad = newGradient(btn, C.TabUnselTop, C.TabUnselBot)
+	newStroke(btn)
+	local txt = newLabel(btn, display, 0, 0, 134, L.subtabs_h, Enum.TextXAlignment.Center, C.Text, 3)
+	txt.Size = UDim2.fromScale(1, 1)
+
+	local left = Column.new(window, window.Child1Host, L.child1_w, L.child_h)
+	local right = Column.new(window, window.Child2Host, L.child2_w, L.child_h)
+	left.Wrapper.Name = "Left_" .. self.Index .. "_" .. index
+	right.Wrapper.Name = "Right_" .. self.Index .. "_" .. index
+
+	local sub = setmetatable({
+		Window = window,
+		Tab = self,
+		Index = index,
+		Label = display,
+		Button = btn,
+		Gradient = grad,
+		Left = left,
+		Right = right,
+		Width = 134,
+	}, SubTab)
+
+	self.Subtabs[index] = sub
+	self:RelayoutSubtabs()
+	btn.MouseButton1Click:Connect(function()
+		window:SelectSubtab(index)
+	end)
+
+	if window._activeTab == self.Index then
+		if self.ActiveSubtab == nil then
+			self.ActiveSubtab = index
+		end
+		window:SelectSubtab(self.ActiveSubtab)
+	end
+	return sub
+end
+
+function Window:RefreshTabColors()
+	for i, tab in ipairs(self.Tabs) do
+		local selected = i == self._activeTab
+		setGradient(tab.Gradient,
+			selected and C.TabSelTop or C.TabUnselTop,
+			selected and C.TabSelBot or C.TabUnselBot)
+	end
+end
+
+function Window:SelectSubtab(index)
+	local tab = self.Tabs[self._activeTab]
+	if not tab then return end
+	local sub = tab.Subtabs[index]
+	if not sub then return end
+	tab.ActiveSubtab = index
+	self._activeSubtab = index
+
+	for i, s in ipairs(tab.Subtabs) do
+		local selected = i == index
+		setGradient(s.Gradient,
+			selected and C.TabSelTop or C.TabUnselTop,
+			selected and C.SubTabSelBot or C.TabUnselBot)
+		s.Left:Show(selected)
+		s.Right:Show(selected)
+		if selected then
+			s.Left:UpdateScrollbar()
+			s.Right:UpdateScrollbar()
+			s.Left:Update()
+			s.Right:Update()
+		end
+	end
+end
+
+function Window:SelectTab(index)
+	local tab = self.Tabs[index]
+	if not tab then return end
+	self._activeTab = index
+
+	for i, t in ipairs(self.Tabs) do
+		t.Row.Visible = i == index
+		if i ~= index then
+			for _, s in ipairs(t.Subtabs) do
+				s.Left:Show(false)
+				s.Right:Show(false)
+			end
+		end
+	end
+
+	self:RefreshTabColors()
+	if tab.ActiveSubtab == nil and #tab.Subtabs > 0 then
+		tab.ActiveSubtab = 1
+	end
+	if tab.ActiveSubtab then
+		self:SelectSubtab(tab.ActiveSubtab)
+	else
+		self._activeSubtab = nil
+	end
+end
+
+function Window:Tab(label)
+	local display = visible_label(label)
+	local index = #self.Tabs + 1
+
+	local btn = Instance.new("TextButton")
+	btn.Name = "Tab" .. index
+	btn.AutoButtonColor = false
+	btn.BorderSizePixel = 0
+	btn.BackgroundColor3 = Color3.new(1, 1, 1)
+	btn.Text = ""
+	btn.Position = UDim2.fromOffset(0, (index - 1) * (L.tab_h - 1))
+	btn.Size = UDim2.fromOffset(L.tabs_w, L.tab_h)
+	btn.ZIndex = 3 + index
+	btn.Parent = self.TabsHost
+	local grad = newGradient(btn, C.TabUnselTop, C.TabUnselBot)
+	newStroke(btn)
+	newLabel(btn, display, 0, 0, L.tabs_w, L.tab_h, Enum.TextXAlignment.Center, C.Text, 3)
+
+	local row = newFrame("SubtabRow")
+	row.Position = UDim2.fromOffset(0, 0)
+	row.Size = UDim2.fromScale(1, 1)
+	row.ZIndex = 1
+	row.Visible = false
+	row.Parent = self.SubtabsHost
+
+	local tab = setmetatable({
+		Window = self,
+		Index = index,
+		Label = display,
+		Button = btn,
+		Gradient = grad,
+		Subtabs = {},
+		Row = row,
+		ActiveSubtab = nil,
+	}, Tab)
+
+	self.Tabs[index] = tab
+	btn.MouseButton1Click:Connect(function()
+		self:SelectTab(index)
+	end)
+
+	if self._activeTab == nil then
+		self._activeTab = index
+	end
+	self:SelectTab(self._activeTab)
+	return tab
+end
+
+function Window:Build(config)
+	local vp = viewportSize()
+	local width, height = L.window_w, L.window_h
+	local x, y
+	if type(config.position) == "Vector2" then
+		x = config.position.X
+		y = config.position.Y
+	else
+		x = math.floor((vp.X - width) / 2)
+		y = math.floor((vp.Y - height) / 2)
+	end
+	x = clamp(x, 0, math.max(0, vp.X - width))
+	y = clamp(y, 0, math.max(0, vp.Y - height))
+	self.WindowPos = Vector2.new(x, y)
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = config.id or "NeverdiesMenu"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 999999
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = getGuiParent()
+	self.ScreenGui = gui
+
+	local group
+	local okCanvas, canvas = pcall(Instance.new, "CanvasGroup")
+	if okCanvas and canvas then
+		group = canvas
+		self.IsCanvasGroup = true
+		group.GroupTransparency = 1
+		local scale = Instance.new("UIScale")
+		scale.Scale = 1
+		scale.Parent = group
+		self.Scale = scale
+	else
+		group = Instance.new("Frame")
+		self.IsCanvasGroup = false
+		group.BackgroundTransparency = 1
+		group.BorderSizePixel = 0
+	end
+	group.Name = "Window"
+	group.Size = UDim2.fromOffset(width, height)
+	group.Position = UDim2.fromOffset(x, y)
+	group.ZIndex = 10
+	group.Parent = gui
+	self.Group = group
+
+	local frame = newFrame("WindowFrame")
+	frame.BackgroundTransparency = 0
+	frame.BackgroundColor3 = C.WinTop
+	frame.Position = UDim2.fromOffset(0, 0)
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.ZIndex = 1
+	frame.Parent = group
+	newStroke(frame)
+	self.Frame = frame
+
+	local titleLine = newFrame("TitleLine")
+	titleLine.BackgroundTransparency = 0
+	titleLine.BackgroundColor3 = C.Border
+	titleLine.Position = UDim2.fromOffset(0, L.title_h - 1)
+	titleLine.Size = UDim2.fromOffset(width, 1)
+	titleLine.ZIndex = 2
+	titleLine.Parent = frame
+
+	self.TitleLabel = newLabel(frame, self.Title, 7, 0, width - 14, L.title_h, Enum.TextXAlignment.Left, C.Text, 3)
+	local titleHit = newHit(frame, 0, 0, width, L.title_h, 10)
+	titleHit.MouseButton1Down:Connect(function()
+		local mouse = UserInputService:GetMouseLocation()
+		self:StartDrag({
+			kind = "window",
+			startMouse = mouse,
+			startPos = Vector2.new(self.WindowPos.X, self.WindowPos.Y),
+		})
+	end)
+
+	local tabsHost = newFrame("TabsHost")
+	tabsHost.BackgroundTransparency = 0
+	tabsHost.BackgroundColor3 = Color3.new(1, 1, 1)
+	tabsHost.Position = UDim2.fromOffset(L.pad, L.title_h + 4)
+	tabsHost.Size = UDim2.fromOffset(L.tabs_w, L.tabs_h)
+	tabsHost.ZIndex = 2
+	tabsHost.Parent = frame
+	newGradient(tabsHost, C.ChildTop, C.ChildBot)
+	newStroke(tabsHost)
+	self.TabsHost = tabsHost
+
+	local subtabsHost = newFrame("SubtabsHost")
+	subtabsHost.BackgroundTransparency = 0
+	subtabsHost.BackgroundColor3 = Color3.new(1, 1, 1)
+	subtabsHost.Position = UDim2.fromOffset(L.pad + L.tabs_w + L.gutter, L.title_h + 4)
+	subtabsHost.Size = UDim2.fromOffset(L.subtabs_w, L.subtabs_h)
+	subtabsHost.ZIndex = 2
+	subtabsHost.Parent = frame
+	newGradient(subtabsHost, C.ChildTop, C.ChildBot)
+	newStroke(subtabsHost)
+	self.SubtabsHost = subtabsHost
+
+	local child1 = newFrame("Child1")
+	child1.BackgroundTransparency = 0
+	child1.BackgroundColor3 = Color3.new(1, 1, 1)
+	child1.Position = UDim2.fromOffset(
+		L.pad + L.tabs_w + L.gutter,
+		L.title_h + 4 + L.subtabs_h + L.gutter)
+	child1.Size = UDim2.fromOffset(L.child1_w, L.child_h)
+	child1.ZIndex = 2
+	child1.Parent = frame
+	newGradient(child1, C.ChildTop, C.ChildBot)
+	newStroke(child1)
+	self.Child1Host = child1
+
+	local child2 = newFrame("Child2")
+	child2.BackgroundTransparency = 0
+	child2.BackgroundColor3 = Color3.new(1, 1, 1)
+	child2.Position = UDim2.fromOffset(
+		L.pad + L.tabs_w + L.gutter + L.child1_w + L.gutter,
+		L.title_h + 4 + L.subtabs_h + L.gutter)
+	child2.Size = UDim2.fromOffset(L.child2_w, L.child_h)
+	child2.ZIndex = 2
+	child2.Parent = frame
+	newGradient(child2, C.ChildTop, C.ChildBot)
+	newStroke(child2)
+	self.Child2Host = child2
+
+	self:StartInput()
+end
+
+function Window:ClosePopup()
+	if self._popup then
+		if self._drag and self._drag.kind == "picker" then
+			self._drag = nil
+		end
+		local popup = self._popup
+		self._popup = nil
+		pcall(function() popup.root:Destroy() end)
+		pcall(function() popup.blocker:Destroy() end)
+	end
+end
+
+function Window:OpenPopup(anchor, width, height)
+	self:ClosePopup()
+	local vp = viewportSize()
+	local pos = anchor.AbsolutePosition
+	local size = anchor.AbsoluteSize
+	local x = pos.X
+	local y = pos.Y + size.Y + 1
+	if x + width > vp.X - 4 then x = vp.X - width - 4 end
+	if x < 4 then x = 4 end
+	if y + height > vp.Y - 4 then y = pos.Y - height - 1 end
+	if y < 4 then y = 4 end
+
+	local blocker = Instance.new("TextButton")
+	blocker.Name = "PopupBlocker"
+	blocker.Text = ""
+	blocker.AutoButtonColor = false
+	blocker.BackgroundTransparency = 1
+	blocker.BorderSizePixel = 0
+	blocker.Size = UDim2.fromScale(1, 1)
+	blocker.ZIndex = 1000
+	blocker.Parent = self.ScreenGui
+	blocker.Activated:Connect(function()
+		self:ClosePopup()
+	end)
+
+	local root = Instance.new("TextButton")
+	root.Name = "Popup"
+	root.Text = ""
+	root.AutoButtonColor = false
+	root.BackgroundTransparency = 0
+	root.BackgroundColor3 = C.PopupBg
+	root.BorderSizePixel = 0
+	root.Position = UDim2.fromOffset(math.floor(x), math.floor(y))
+	root.Size = UDim2.fromOffset(width, height)
+	root.ZIndex = 1001
+	root.Parent = self.ScreenGui
+	newStroke(root)
+
+	self._popup = { root = root, blocker = blocker }
+	return root
+end
+
+function Window:OpenModePopup(anchor, keyState, modeField, callback)
+	local items = { "toggle", "hold", "always" }
+	local width = 72
+	local height = 4 + #items * 17 + 4
+	local root = self:OpenPopup(anchor, width, height)
+	local current = tonumber(keyState[modeField]) or 0
+	keyState[modeField] = current
+
+	for i, name in ipairs(items) do
+		local idx = i - 1
+		local b = Instance.new("TextButton")
+		b.Name = "Mode"
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.BackgroundTransparency = 1
+		b.Text = name
+		b.Font = FONT
+		b.TextSize = TEXT_SIZE
+		b.TextColor3 = current == idx and C.AccentTop or C.Text
+		b.TextXAlignment = Enum.TextXAlignment.Left
+		b.TextYAlignment = Enum.TextYAlignment.Center
+		b.Position = UDim2.fromOffset(4, 4 + idx * 17)
+		b.Size = UDim2.fromOffset(width - 8, 17)
+		b.ZIndex = 2
+		b.Parent = root
+
+		b.MouseEnter:Connect(function()
+			b.BackgroundTransparency = 0
+			b.BackgroundColor3 = C.HeaderHover
+		end)
+		b.MouseLeave:Connect(function()
+			b.BackgroundTransparency = 1
+		end)
+		b.MouseButton1Click:Connect(function()
+			keyState[modeField] = idx
+			if callback then pcall(callback, idx) end
+			self:ClosePopup()
+		end)
+	end
+end
+
+function Window:OpenComboPopup(anchor, items, current, callback)
+	local width = math.max(120, math.floor(anchor.AbsoluteSize.X))
+	local height = 4 + #items * 17 + 4
+	local root = self:OpenPopup(anchor, width, height)
+	current = tonumber(current) or 1
+
+	for i, name in ipairs(items) do
+		local idx = i
+		local selected = idx == current
+		local b = Instance.new("TextButton")
+		b.Name = "Item"
+		b.AutoButtonColor = false
+		b.BorderSizePixel = 0
+		b.BackgroundTransparency = 1
+		b.Text = tostring(name)
+		b.Font = FONT
+		b.TextSize = TEXT_SIZE
+		b.TextColor3 = selected and C.AccentTop or C.Text
+		b.TextXAlignment = Enum.TextXAlignment.Left
+		b.TextYAlignment = Enum.TextYAlignment.Center
+		b.Position = UDim2.fromOffset(4, 4 + (idx - 1) * 17)
+		b.Size = UDim2.fromOffset(width - 8, 17)
+		b.ZIndex = 2
+		b.Parent = root
+
+		b.MouseEnter:Connect(function()
+			b.BackgroundTransparency = 0
+			b.BackgroundColor3 = C.HeaderHover
+		end)
+		b.MouseLeave:Connect(function()
+			b.BackgroundTransparency = 1
+		end)
+		b.MouseButton1Click:Connect(function()
+			if callback then pcall(callback, idx, name) end
+			self:ClosePopup()
+		end)
+	end
+end
+
+function Window:OpenColorPicker(anchor, color, onChange)
+	local popupW = 144
+	local popupH = 132
+	local root = self:OpenPopup(anchor, popupW, popupH)
+	root.Name = "ColorPickerPopup"
+
+	local r = clamp(tonumber(color[1]) or 1, 0, 1)
+	local g = clamp(tonumber(color[2]) or 1, 0, 1)
+	local b = clamp(tonumber(color[3]) or 1, 0, 1)
+	local a = clamp(tonumber(color[4]) or 1, 0, 1)
+	local h, s, v = rgbToHsv(r, g, b)
+	color[1] = r
+	color[2] = g
+	color[3] = b
+	color[4] = a
+
+	local sv = newFrame("SV")
+	sv.BackgroundTransparency = 0
+	sv.BackgroundColor3 = Color3.new(1, 1, 1)
+	sv.Position = UDim2.fromOffset(4, 4)
+	sv.Size = UDim2.fromOffset(116, 108)
+	sv.ZIndex = 1
+	sv.ClipsDescendants = true
+	sv.Parent = root
+
+	local white = newFrame("White")
+	white.BackgroundTransparency = 0
+	white.BackgroundColor3 = Color3.new(1, 1, 1)
+	white.Size = UDim2.fromScale(1, 1)
+	white.ZIndex = 2
+	white.Parent = sv
+	local whiteGrad = Instance.new("UIGradient")
+	whiteGrad.Rotation = 0
+	whiteGrad.Color = ColorSequence.new(Color3.new(1, 1, 1))
+	whiteGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	whiteGrad.Parent = white
+
+	local black = newFrame("Black")
+	black.BackgroundTransparency = 0
+	black.BackgroundColor3 = Color3.new(0, 0, 0)
+	black.Size = UDim2.fromScale(1, 1)
+	black.ZIndex = 3
+	black.Parent = sv
+	local blackGrad = Instance.new("UIGradient")
+	blackGrad.Rotation = 90
+	blackGrad.Color = ColorSequence.new(Color3.new(0, 0, 0))
+	blackGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	blackGrad.Parent = black
+
+	local svBorder = newFrame("Border")
+	svBorder.Size = UDim2.fromScale(1, 1)
+	svBorder.ZIndex = 4
+	svBorder.Parent = sv
+	newStroke(svBorder)
+
+	local ringOuter = newFrame("RingOuter")
+	ringOuter.AnchorPoint = Vector2.new(0.5, 0.5)
+	ringOuter.Size = UDim2.fromOffset(12, 12)
+	ringOuter.BackgroundTransparency = 1
+	ringOuter.ZIndex = 5
+	ringOuter.Parent = sv
+	local ringOuterCorner = Instance.new("UICorner")
+	ringOuterCorner.CornerRadius = UDim.new(1, 0)
+	ringOuterCorner.Parent = ringOuter
+	newStroke(ringOuter, C.Border, 3)
+
+	local ringInner = newFrame("RingInner")
+	ringInner.AnchorPoint = Vector2.new(0.5, 0.5)
+	ringInner.Size = UDim2.fromOffset(8, 8)
+	ringInner.BackgroundTransparency = 1
+	ringInner.ZIndex = 6
+	ringInner.Parent = sv
+	local ringInnerCorner = Instance.new("UICorner")
+	ringInnerCorner.CornerRadius = UDim.new(1, 0)
+	ringInnerCorner.Parent = ringInner
+	newStroke(ringInner, C.Text, 2)
+
+	local hue = newFrame("Hue")
+	hue.BackgroundTransparency = 0
+	hue.BackgroundColor3 = Color3.new(1, 1, 1)
+	hue.Position = UDim2.fromOffset(124, 4)
+	hue.Size = UDim2.fromOffset(16, 108)
+	hue.ZIndex = 1
+	hue.Parent = root
+	local hueGrad = Instance.new("UIGradient")
+	hueGrad.Rotation = 90
+	hueGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0 / 6, Color3.new(1, 0, 0)),
+		ColorSequenceKeypoint.new(1 / 6, Color3.new(1, 1, 0)),
+		ColorSequenceKeypoint.new(2 / 6, Color3.new(0, 1, 0)),
+		ColorSequenceKeypoint.new(3 / 6, Color3.new(0, 1, 1)),
+		ColorSequenceKeypoint.new(4 / 6, Color3.new(0, 0, 1)),
+		ColorSequenceKeypoint.new(5 / 6, Color3.new(1, 0, 1)),
+		ColorSequenceKeypoint.new(1, Color3.new(1, 0, 0)),
+	})
+	hueGrad.Parent = hue
+	newStroke(hue)
+
+	local hueCursor = newFrame("HueCursor")
+	hueCursor.BackgroundTransparency = 0
+	hueCursor.BackgroundColor3 = C.Text
+	hueCursor.Position = UDim2.fromOffset(124, 4)
+	hueCursor.Size = UDim2.fromOffset(16, 3)
+	hueCursor.ZIndex = 6
+	hueCursor.Parent = root
+	newStroke(hueCursor, C.Border, 1)
+
+	local alphaBar = newFrame("AlphaBar")
+	alphaBar.Position = UDim2.fromOffset(4, 116)
+	alphaBar.Size = UDim2.fromOffset(116, 12)
+	alphaBar.ZIndex = 1
+	alphaBar.Parent = root
+
+	local checker = newFrame("Checker")
+	checker.BackgroundTransparency = 0
+	checker.BackgroundColor3 = Color3.fromRGB(204, 204, 204)
+	checker.Size = UDim2.fromScale(1, 1)
+	checker.ZIndex = 1
+	checker.Parent = alphaBar
+	for row = 0, 1 do
+		for col = 0, 19 do
+			if (row + col) % 2 == 1 then
+				local tile = newFrame("Tile")
+				tile.BackgroundTransparency = 0
+				tile.BackgroundColor3 = Color3.fromRGB(128, 128, 128)
+				tile.Position = UDim2.fromOffset(col * 6, row * 6)
+				tile.Size = UDim2.fromOffset(6, 6)
+				tile.ZIndex = 1
+				tile.Parent = checker
+			end
+		end
+	end
+
+	local alphaOverlay = newFrame("AlphaOverlay")
+	alphaOverlay.BackgroundTransparency = 0
+	alphaOverlay.BackgroundColor3 = Color3.new(1, 1, 1)
+	alphaOverlay.Size = UDim2.fromScale(1, 1)
+	alphaOverlay.ZIndex = 2
+	alphaOverlay.Parent = alphaBar
+	local alphaGrad = Instance.new("UIGradient")
+	alphaGrad.Rotation = 0
+	alphaGrad.Color = ColorSequence.new(Color3.new(r, g, b))
+	alphaGrad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	alphaGrad.Parent = alphaOverlay
+
+	local alphaBorder = newFrame("AlphaBorder")
+	alphaBorder.Size = UDim2.fromScale(1, 1)
+	alphaBorder.ZIndex = 4
+	alphaBorder.Parent = alphaBar
+	newStroke(alphaBorder)
+
+	local alphaCursor = newFrame("AlphaCursor")
+	alphaCursor.BackgroundTransparency = 0
+	alphaCursor.BackgroundColor3 = C.Text
+	alphaCursor.Size = UDim2.fromOffset(3, 12)
+	alphaCursor.Position = UDim2.fromOffset(0, 0)
+	alphaCursor.ZIndex = 5
+	alphaCursor.Parent = alphaBar
+	newStroke(alphaCursor, C.Border, 1)
+
+	local svHit = newHit(root, 4, 4, 116, 108, 7)
+	local hueHit = newHit(root, 124, 4, 16, 108, 7)
+	local alphaHit = newHit(root, 4, 116, 116, 12, 7)
+
+	local function refresh(notify)
+		local rr, gg, bb = hsvToRgb(h, s, v)
+		color[1] = rr
+		color[2] = gg
+		color[3] = bb
+		color[4] = a
+		local hr, hg, hb = hsvToRgb(h, 1, 1)
+		sv.BackgroundColor3 = Color3.new(hr, hg, hb)
+		ringOuter.Position = UDim2.fromOffset(s * 116, (1 - v) * 108)
+		ringInner.Position = UDim2.fromOffset(s * 116, (1 - v) * 108)
+		hueCursor.Position = UDim2.fromOffset(124, 4 + h * 108 - 1)
+		alphaGrad.Color = ColorSequence.new(Color3.new(rr, gg, bb))
+		alphaCursor.Position = UDim2.fromOffset(clamp(a * 116 - 1.5, 0, 113), 0)
+		if notify and onChange then pcall(onChange, color) end
+	end
+
+	local function pickSV(mouse)
+		local p = sv.AbsolutePosition
+		local sz = sv.AbsoluteSize
+		s = clamp((mouse.X - p.X) / math.max(1, sz.X), 0, 1)
+		v = clamp(1 - (mouse.Y - p.Y) / math.max(1, sz.Y), 0, 1)
+		refresh(true)
+	end
+	local function pickHue(mouse)
+		local p = hue.AbsolutePosition
+		local sz = hue.AbsoluteSize
+		h = clamp((mouse.Y - p.Y) / math.max(1, sz.Y), 0, 1)
+		refresh(true)
+	end
+	local function pickAlpha(mouse)
+		local p = alphaBar.AbsolutePosition
+		local sz = alphaBar.AbsoluteSize
+		a = clamp((mouse.X - p.X) / math.max(1, sz.X), 0, 1)
+		refresh(true)
+	end
+
+	svHit.MouseButton1Down:Connect(function()
+		self:StartDrag({ kind = "picker", setter = pickSV })
+		pickSV(UserInputService:GetMouseLocation())
+	end)
+	hueHit.MouseButton1Down:Connect(function()
+		self:StartDrag({ kind = "picker", setter = pickHue })
+		pickHue(UserInputService:GetMouseLocation())
+	end)
+	alphaHit.MouseButton1Down:Connect(function()
+		self:StartDrag({ kind = "picker", setter = pickAlpha })
+		pickAlpha(UserInputService:GetMouseLocation())
+	end)
+
+	refresh(false)
+end
+
+function Window:Notify(title, message, duration, accentColor)
+	if self._destroyed then return end
+	if self._notification then
+		pcall(function() self._notification:Destroy() end)
+		self._notification = nil
+	end
+
+	local vp = viewportSize()
+	local width = 316
+	local height = 72
+	local targetX = math.max(8, vp.X - width - 16)
+	local targetY = 16
+	local accent = accentColor or C.AccentTop
+
+	local group
+	local isCanvas = false
+	local okCanvas, canvas = pcall(Instance.new, "CanvasGroup")
+	if okCanvas and canvas then
+		group = canvas
+		isCanvas = true
+		group.GroupTransparency = 1
+	else
+		group = Instance.new("Frame")
+		group.BackgroundTransparency = 1
+		group.BorderSizePixel = 0
+	end
+	group.Name = "Notification"
+	group.Size = UDim2.fromOffset(width, height)
+	group.Position = UDim2.fromOffset(targetX + 36, targetY)
+	group.ZIndex = 3000
+	group.Parent = self.ScreenGui
+
+	local card = newFrame("Card")
+	card.BackgroundTransparency = 0
+	card.BackgroundColor3 = C.WinTop
+	card.Size = UDim2.fromScale(1, 1)
+	card.ZIndex = 1
+	card.Parent = group
+	newStroke(card, accent, 1)
+
+	local stripe = newFrame("Stripe")
+	stripe.BackgroundTransparency = 0
+	stripe.BackgroundColor3 = accent
+	stripe.Position = UDim2.fromOffset(0, 0)
+	stripe.Size = UDim2.fromOffset(3, height)
+	stripe.ZIndex = 2
+	stripe.Parent = card
+
+	local titleLabel = newLabel(card, title or "Neverdies", 14, 10, width - 28, 16, Enum.TextXAlignment.Left, accent, 2)
+	titleLabel.TextSize = TEXT_SIZE
+
+	local msgLabel = newLabel(card, message or "", 14, 29, width - 28, height - 36, Enum.TextXAlignment.Left, C.NotificationText, 2)
+	msgLabel.TextWrapped = true
+	msgLabel.TextYAlignment = Enum.TextYAlignment.Top
+
+	self._notification = group
+
+	local inGoal = { Position = UDim2.fromOffset(targetX, targetY) }
+	if isCanvas then inGoal.GroupTransparency = 0 end
+	TweenService:Create(group, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), inGoal):Play()
+
+	task.delay(duration or 3, function()
+		if self._notification ~= group or not group.Parent then return end
+		local outGoal = { Position = UDim2.fromOffset(targetX + 36, targetY) }
+		if isCanvas then outGoal.GroupTransparency = 1 end
+		local tween = TweenService:Create(group, TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.In), outGoal)
+		tween:Play()
+		tween.Completed:Connect(function()
+			if group.Parent then group:Destroy() end
+			if self._notification == group then self._notification = nil end
+		end)
+	end)
+end
+
+function Window:StartInput()
+	self:AddConnection(UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if self._destroyed then return end
+		if self._capturing then
+			local cap = self._capturing
+			if input.UserInputType == Enum.UserInputType.Keyboard then
+				if input.KeyCode == Enum.KeyCode.Escape then
+					cap.keyState[cap.keyField] = nil
+					self._capturing = nil
+					if cap.callback then pcall(cap.callback, nil) end
+					if cap.refresh then pcall(cap.refresh) end
+					return
+				end
+				cap.keyState[cap.keyField] = input.KeyCode
+				self._capturing = nil
+				if cap.callback then pcall(cap.callback, input.KeyCode) end
+				if cap.refresh then pcall(cap.refresh) end
+				return
+			elseif input.UserInputType == Enum.UserInputType.MouseButton3
+				or input.UserInputType == Enum.UserInputType.MouseButton4
+				or input.UserInputType == Enum.UserInputType.MouseButton5 then
+				cap.keyState[cap.keyField] = input.UserInputType
+				self._capturing = nil
+				if cap.callback then pcall(cap.callback, input.UserInputType) end
+				if cap.refresh then pcall(cap.refresh) end
+				return
+			elseif input.UserInputType == Enum.UserInputType.MouseButton1
+				or input.UserInputType == Enum.UserInputType.MouseButton2 then
+				return
+			end
+		end
+
+		if self._popup and input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
+			self:ClosePopup()
+			return
+		end
+
+		if not gameProcessed and input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == self.ToggleKey then
+			self:SetVisible(not self._visible)
+		end
+	end))
+
+	self:AddConnection(UserInputService.InputChanged:Connect(function(input)
+		if self._destroyed or not self._visible then return end
+		if input.UserInputType == Enum.UserInputType.MouseWheel and not self._popup then
+			local mouse = UserInputService:GetMouseLocation()
+			local tab = self.Tabs[self._activeTab]
+			if tab and tab.ActiveSubtab then
+				local sub = tab.Subtabs[tab.ActiveSubtab]
+				if sub then
+					local wheel = input.Position.Z
+					if sub.Left:MouseOver(mouse) then
+						sub.Left:ScrollBy(-wheel * 20)
+					elseif sub.Right:MouseOver(mouse) then
+						sub.Right:ScrollBy(-wheel * 20)
+					end
+				end
+			end
+		end
+	end))
+
+	self:AddConnection(UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and self._drag then
+			local d = self._drag
+			self._drag = nil
+			if d.kind == "scroll" and d.column then
+				d.column.Dragging = false
+				if d.column.Grab then
+					d.column.Grab.BackgroundColor3 = C.ScrollGrab
+				end
+			end
+		end
+	end))
+
+	self:AddConnection(RunService.RenderStepped:Connect(function()
+		if self._destroyed then return end
+		if self._drag then
+			local mouse = UserInputService:GetMouseLocation()
+			local d = self._drag
+			if d.kind == "window" then
+				local vp = viewportSize()
+				local nx = clamp(d.startPos.X + (mouse.X - d.startMouse.X), 0, math.max(0, vp.X - L.window_w))
+				local ny = clamp(d.startPos.Y + (mouse.Y - d.startMouse.Y), 0, math.max(0, vp.Y - L.window_h))
+				self.WindowPos = Vector2.new(nx, ny)
+				self.Group.Position = UDim2.fromOffset(math.floor(nx), math.floor(ny))
+			elseif d.kind == "slider" and d.setter then
+				pcall(d.setter, mouse.X)
+			elseif d.kind == "picker" and d.setter then
+				pcall(d.setter, mouse)
+			elseif d.kind == "scroll" and d.column then
+				d.column:SetScrollFromMouse(mouse.Y, d.grabOffset or 0)
+			end
+		end
+
+		if self._visible then
+			local tab = self.Tabs[self._activeTab]
+			if tab and tab.ActiveSubtab then
+				local sub = tab.Subtabs[tab.ActiveSubtab]
+				if sub then
+					sub.Left:Update()
+					sub.Right:Update()
+				end
+			end
+		end
+	end))
+end
+
+function Window:AddConnection(conn)
+	if conn then
+		self._connections[#self._connections + 1] = conn
+	end
+end
+
+function Window:StartDrag(data)
+	self._drag = data
+end
+
+function Window:IsCapturing(keyState, keyField)
+	return self._capturing ~= nil
+		and self._capturing.keyState == keyState
+		and self._capturing.keyField == keyField
+end
+
+function Window:ToggleCapture(keyState, keyField, modeField, callback, refresh)
+	if self:IsCapturing(keyState, keyField) then
+		self._capturing = nil
+		if refresh then pcall(refresh) end
+		return
+	end
+	self._capturing = {
+		keyState = keyState,
+		keyField = keyField,
+		modeField = modeField,
+		callback = callback,
+		refresh = refresh,
+	}
+	if refresh then pcall(refresh) end
+end
+
+function Window:SetToggleKey(key)
+	self.ToggleKey = key
+end
+
+function Window:SaveMouseState()
+	if self._mouseSaved then return end
+	local okIcon, icon = pcall(function() return UserInputService.MouseIconEnabled end)
+	local okBehavior, behavior = pcall(function() return UserInputService.MouseBehavior end)
+	self._prevMouseIcon = icon
+	self._prevMouseBehavior = behavior
+	self._prevMouseIconSet = okIcon
+	self._prevMouseBehaviorSet = okBehavior
+	self._mouseSaved = true
+end
+
+function Window:RestoreMouseState()
+	if not self._mouseSaved then return end
+	if self._prevMouseIconSet then
+		pcall(function() UserInputService.MouseIconEnabled = self._prevMouseIcon end)
+	end
+	if self._prevMouseBehaviorSet then
+		pcall(function() UserInputService.MouseBehavior = self._prevMouseBehavior end)
+	end
+	self._mouseSaved = false
+end
+
+function Window:PlayIntro()
+	if not self.Intro then
+		if self.IsCanvasGroup then self.Group.GroupTransparency = 0 end
+		if self.Scale then self.Scale.Scale = 1 end
+		return
+	end
+	if self.IsCanvasGroup then
+		self.Group.GroupTransparency = 1
+		TweenService:Create(self.Group,
+			TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+			{ GroupTransparency = 0 }):Play()
+	end
+	if self.Scale then
+		self.Scale.Scale = 0.97
+		TweenService:Create(self.Scale,
+			TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+			{ Scale = 1 }):Play()
+	end
+end
+
+function Window:SetVisible(visible)
+	if self._destroyed then return end
+	visible = visible and true or false
+	if self._visible == visible then
+		if visible then self:PlayIntro() end
+		return
+	end
+	self._visible = visible
+	if visible then
+		self.ScreenGui.Enabled = true
+		self:SaveMouseState()
+		pcall(function()
+			UserInputService.MouseIconEnabled = true
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end)
+		self:PlayIntro()
+		local tab = self.Tabs[self._activeTab]
+		if tab and tab.ActiveSubtab then
+			self:SelectSubtab(tab.ActiveSubtab)
+		end
+	else
+		self:ClosePopup()
+		self._capturing = nil
+		if self._drag and self._drag.kind == "scroll" and self._drag.column then
+			self._drag.column.Dragging = false
+		end
+		self._drag = nil
+		self.ScreenGui.Enabled = false
+		self:RestoreMouseState()
+	end
+end
+
+function Window:Toggle()
+	self:SetVisible(not self._visible)
+end
+
+function Window:Destroy()
+	if self._destroyed then return end
+	self._destroyed = true
+	self:ClosePopup()
+	self:RestoreMouseState()
+	for i = 1, #self._connections do
+		pcall(function() self._connections[i]:Disconnect() end)
+	end
+	self._connections = {}
+	if self._notification then
+		pcall(function() self._notification:Destroy() end)
+		self._notification = nil
+	end
+	pcall(function() self.ScreenGui:Destroy() end)
+end
+
+function Window.new(config)
+	config = config or {}
+	local self = setmetatable({}, Window)
+	self.Title = config.title or "title"
+	self.ToggleKey = config.toggle_key or Enum.KeyCode.RightShift
+	self.Intro = config.intro ~= false
+	self.Tabs = {}
+	self._connections = {}
+	self._drag = nil
+	self._popup = nil
+	self._capturing = nil
+	self._notification = nil
+	self._activeTab = nil
+	self._activeSubtab = nil
+	self._destroyed = false
+	self._visible = false
+	self._mouseSaved = false
+	self:Build(config)
+	local initiallyVisible = config.visible ~= false
+	self:SetVisible(initiallyVisible)
+	return self
+end
+
+function NeverdiesUI.new(config)
+	return Window.new(config)
+end
+
+function Window:tab(label)
+	return self:Tab(label)
+end
+
+function Tab:subtab(label)
+	return self:Subtab(label)
+end
+
+function SubTab:section(title, side)
+	return self:Section(title, side)
+end
+
+function Section:toggle(label, state, key, callback)
+	return self:checkbox(label, state, key, callback)
+end
+
+function Section:toggle_color(label, state, key, color, callback, colorCallback)
+	return self:checkbox_color(label, state, key, color, callback, colorCallback)
+end
+
+function Section:toggle_bind(label, state, key, keyState, keyField, modeField, callback, keyCallback, modeCallback)
+	return self:checkbox_keybind(label, state, key, keyState, keyField, modeField, callback, keyCallback, modeCallback)
+end
+
+function Section:bind(label, keyState, keyField, modeField, keyCallback, modeCallback)
+	return self:keybind(label, keyState, keyField, modeField, keyCallback, modeCallback)
+end
+
+function Section:slider(label, state, key, minValue, maxValue, format, callback)
+	return self:slider_float(label, state, key, minValue, maxValue, format, callback)
+end
+
+function Section:int_slider(label, state, key, minValue, maxValue, callback)
+	return self:slider_int(label, state, key, minValue, maxValue, callback)
+end
+
+function Section:dropdown(label, state, key, items, callback)
+	return self:combo(label, state, key, items, callback)
+end
+
+function Section:input(label, state, key, callback)
+	return self:text_input(label, state, key, callback)
+end
+
+function NeverdiesUI.create(config)
+	return Window.new(config)
+end
+
+NeverdiesUI.Window = Window
+
+return NeverdiesUI
