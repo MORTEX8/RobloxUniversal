@@ -1437,8 +1437,19 @@ function Window:OpenComboPopup(anchor, items, current, callback)
 end
 
 function Window:OpenColorPicker(anchor, color, onChange)
-	local popupW = 144
-	local popupH = 132
+	local popupW = 114
+	local popupH = 66
+	local padX = 3
+	local padY = 2
+	local gapX = 3
+	local gapY = 2
+	local svW = 92
+	local svH = 54
+	local hueX = padX + svW + gapX
+	local hueW = 13
+	local alphaY = padY + svH + gapY
+	local alphaW = svW
+	local alphaH = 6
 	local root = self:OpenPopup(anchor, popupW, popupH)
 	root.Name = "ColorPickerPopup"
 
@@ -1455,8 +1466,8 @@ function Window:OpenColorPicker(anchor, color, onChange)
 	local sv = newFrame("SV")
 	sv.BackgroundTransparency = 0
 	sv.BackgroundColor3 = Color3.new(1, 1, 1)
-	sv.Position = UDim2.fromOffset(4, 4)
-	sv.Size = UDim2.fromOffset(116, 108)
+	sv.Position = UDim2.fromOffset(padX, padY)
+	sv.Size = UDim2.fromOffset(svW, svH)
 	sv.ZIndex = 1
 	sv.ClipsDescendants = true
 	sv.Parent = root
@@ -1499,31 +1510,31 @@ function Window:OpenColorPicker(anchor, color, onChange)
 
 	local ringOuter = newFrame("RingOuter")
 	ringOuter.AnchorPoint = Vector2.new(0.5, 0.5)
-	ringOuter.Size = UDim2.fromOffset(12, 12)
+	ringOuter.Size = UDim2.fromOffset(9, 9)
 	ringOuter.BackgroundTransparency = 1
 	ringOuter.ZIndex = 5
 	ringOuter.Parent = sv
 	local ringOuterCorner = Instance.new("UICorner")
 	ringOuterCorner.CornerRadius = UDim.new(1, 0)
 	ringOuterCorner.Parent = ringOuter
-	newStroke(ringOuter, C.Border, 3)
+	newStroke(ringOuter, C.Border, 2)
 
 	local ringInner = newFrame("RingInner")
 	ringInner.AnchorPoint = Vector2.new(0.5, 0.5)
-	ringInner.Size = UDim2.fromOffset(8, 8)
+	ringInner.Size = UDim2.fromOffset(6, 6)
 	ringInner.BackgroundTransparency = 1
 	ringInner.ZIndex = 6
 	ringInner.Parent = sv
 	local ringInnerCorner = Instance.new("UICorner")
 	ringInnerCorner.CornerRadius = UDim.new(1, 0)
 	ringInnerCorner.Parent = ringInner
-	newStroke(ringInner, C.Text, 2)
+	newStroke(ringInner, C.Text, 1)
 
 	local hue = newFrame("Hue")
 	hue.BackgroundTransparency = 0
 	hue.BackgroundColor3 = Color3.new(1, 1, 1)
-	hue.Position = UDim2.fromOffset(124, 4)
-	hue.Size = UDim2.fromOffset(16, 108)
+	hue.Position = UDim2.fromOffset(hueX, padY)
+	hue.Size = UDim2.fromOffset(hueW, svH)
 	hue.ZIndex = 1
 	hue.Parent = root
 	local hueGrad = Instance.new("UIGradient")
@@ -1543,15 +1554,15 @@ function Window:OpenColorPicker(anchor, color, onChange)
 	local hueCursor = newFrame("HueCursor")
 	hueCursor.BackgroundTransparency = 0
 	hueCursor.BackgroundColor3 = C.Text
-	hueCursor.Position = UDim2.fromOffset(124, 4)
-	hueCursor.Size = UDim2.fromOffset(16, 3)
+	hueCursor.Position = UDim2.fromOffset(hueX, padY)
+	hueCursor.Size = UDim2.fromOffset(hueW, 2)
 	hueCursor.ZIndex = 6
 	hueCursor.Parent = root
 	newStroke(hueCursor, C.Border, 1)
 
 	local alphaBar = newFrame("AlphaBar")
-	alphaBar.Position = UDim2.fromOffset(4, 116)
-	alphaBar.Size = UDim2.fromOffset(116, 12)
+	alphaBar.Position = UDim2.fromOffset(padX, alphaY)
+	alphaBar.Size = UDim2.fromOffset(alphaW, alphaH)
 	alphaBar.ZIndex = 1
 	alphaBar.Parent = root
 
@@ -1561,14 +1572,18 @@ function Window:OpenColorPicker(anchor, color, onChange)
 	checker.Size = UDim2.fromScale(1, 1)
 	checker.ZIndex = 1
 	checker.Parent = alphaBar
-	for row = 0, 1 do
-		for col = 0, 19 do
+	local tileW = 4
+	local tileH = 3
+	local tileCols = math.floor(alphaW / tileW)
+	local tileRows = math.floor(alphaH / tileH)
+	for row = 0, tileRows - 1 do
+		for col = 0, tileCols - 1 do
 			if (row + col) % 2 == 1 then
 				local tile = newFrame("Tile")
 				tile.BackgroundTransparency = 0
 				tile.BackgroundColor3 = Color3.fromRGB(128, 128, 128)
-				tile.Position = UDim2.fromOffset(col * 6, row * 6)
-				tile.Size = UDim2.fromOffset(6, 6)
+				tile.Position = UDim2.fromOffset(col * tileW, row * tileH)
+				tile.Size = UDim2.fromOffset(tileW, tileH)
 				tile.ZIndex = 1
 				tile.Parent = checker
 			end
@@ -1599,15 +1614,15 @@ function Window:OpenColorPicker(anchor, color, onChange)
 	local alphaCursor = newFrame("AlphaCursor")
 	alphaCursor.BackgroundTransparency = 0
 	alphaCursor.BackgroundColor3 = C.Text
-	alphaCursor.Size = UDim2.fromOffset(3, 12)
+	alphaCursor.Size = UDim2.fromOffset(2, alphaH)
 	alphaCursor.Position = UDim2.fromOffset(0, 0)
 	alphaCursor.ZIndex = 5
 	alphaCursor.Parent = alphaBar
 	newStroke(alphaCursor, C.Border, 1)
 
-	local svHit = newHit(root, 4, 4, 116, 108, 7)
-	local hueHit = newHit(root, 124, 4, 16, 108, 7)
-	local alphaHit = newHit(root, 4, 116, 116, 12, 7)
+	local svHit = newHit(root, padX, padY, svW, svH, 7)
+	local hueHit = newHit(root, hueX, padY, hueW, svH, 7)
+	local alphaHit = newHit(root, padX, alphaY, alphaW, alphaH, 7)
 
 	local function refresh(notify)
 		local rr, gg, bb = hsvToRgb(h, s, v)
@@ -1617,11 +1632,11 @@ function Window:OpenColorPicker(anchor, color, onChange)
 		color[4] = a
 		local hr, hg, hb = hsvToRgb(h, 1, 1)
 		sv.BackgroundColor3 = Color3.new(hr, hg, hb)
-		ringOuter.Position = UDim2.fromOffset(s * 116, (1 - v) * 108)
-		ringInner.Position = UDim2.fromOffset(s * 116, (1 - v) * 108)
-		hueCursor.Position = UDim2.fromOffset(124, 4 + h * 108 - 1)
+		ringOuter.Position = UDim2.fromOffset(s * svW, (1 - v) * svH)
+		ringInner.Position = UDim2.fromOffset(s * svW, (1 - v) * svH)
+		hueCursor.Position = UDim2.fromOffset(hueX, padY + h * svH - 1)
 		alphaGrad.Color = ColorSequence.new(Color3.new(rr, gg, bb))
-		alphaCursor.Position = UDim2.fromOffset(clamp(a * 116 - 1.5, 0, 113), 0)
+		alphaCursor.Position = UDim2.fromOffset(clamp(a * alphaW - 1, 0, alphaW - 2), 0)
 		if notify and onChange then pcall(onChange, color) end
 	end
 
