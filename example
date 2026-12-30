@@ -1,0 +1,413 @@
+local NeverdiesLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/MORTEX8/RobloxUniversal/refs/heads/main/NeverdiesLibrary"))()
+
+if type(getgenv) == "function" then
+	local old = getgenv().__NeverdiesMenuWindow
+	if old and type(old.Destroy) == "function" then
+		pcall(old.Destroy, old)
+	end
+end
+
+local cfg = {
+	aimEnabled = false,
+	aimKey = Enum.KeyCode.E,
+	aimMode = 0,
+	aimVisible = true,
+	aimShowFov = true,
+	aimFovColor = NeverdiesLib.rgb(147, 130, 246, 1),
+	aimTeamCheck = false,
+	aimFov = 120,
+	aimSmooth = 4,
+	aimPriority = 1,
+	aimPredEnabled = false,
+	aimPredKey = Enum.KeyCode.U,
+	aimPredMode = 0,
+	aimPrediction = 0.09,
+	aimTargetColor = NeverdiesLib.rgb(255, 255, 255, 1),
+	aimActivationKey = Enum.KeyCode.Q,
+	aimActivationMode = 1,
+	aimPart = "Middle",
+
+	silentEnabled = false,
+	silentKey = Enum.KeyCode.R,
+	silentMode = 0,
+	silentVisible = true,
+	silentShowFov = true,
+	silentFovColor = NeverdiesLib.rgb(147, 130, 246, 1),
+	silentFov = 220,
+	silentHitChance = 100,
+	silentHitbox = 1,
+	resolverEnabled = false,
+	resolverDelay = 0.09,
+	resolverKey = Enum.KeyCode.T,
+	resolverMode = 0,
+	resolverColor = NeverdiesLib.rgb(255, 255, 255, 1),
+	resolverTag = "default",
+
+	triggerEnabled = false,
+	triggerKey = Enum.KeyCode.F,
+	triggerMode = 0,
+	triggerDelay = 35,
+	triggerFov = 8,
+	triggerShowFov = true,
+	triggerFovColor = NeverdiesLib.rgb(147, 130, 246, 1),
+	triggerTeamCheck = false,
+	triggerIgnoreSleepers = true,
+	triggerWeaponsOnly = false,
+	triggerFilterMode = 1,
+	triggerBindKey = Enum.KeyCode.C,
+	triggerBindMode = 1,
+	triggerHighlightColor = NeverdiesLib.rgb(147, 130, 246, 1),
+
+	espEnabled = false,
+	espKey = Enum.KeyCode.X,
+	espMode = 0,
+	espBox = true,
+	espBoxColor = NeverdiesLib.rgb(255, 255, 255, 1),
+	espHealth = true,
+	espName = true,
+	espDistance = false,
+	espThickness = 2,
+	espMaxDistance = 1200,
+	espStyle = 1,
+
+	chamsEnabled = false,
+	chamsKey = Enum.KeyCode.Z,
+	chamsMode = 0,
+	chamsFill = NeverdiesLib.rgb(147, 130, 246, 0.55),
+	chamsOutline = NeverdiesLib.rgb(147, 130, 246, 1),
+	chamsTransparency = 0.5,
+
+	tracersEnabled = false,
+	tracersColor = NeverdiesLib.rgb(255, 255, 255, 1),
+	tracersLifetime = 1.5,
+	tracersThickness = 0.1,
+
+	espOres = false,
+	espOresColor = NeverdiesLib.rgb(255, 200, 80, 1),
+	espChests = false,
+	espChestsColor = NeverdiesLib.rgb(255, 220, 120, 1),
+	espNpcs = true,
+	espAnimals = false,
+	espItems = false,
+	worldTextSize = 14,
+	worldLabelMode = 1,
+	fullbright = false,
+	noFog = false,
+	ambientEnabled = false,
+	ambientColor = NeverdiesLib.rgb(160, 160, 200, 1),
+	cameraFov = 70,
+
+	watermarkEnabled = true,
+	watermarkColor = NeverdiesLib.rgb(147, 130, 246, 1),
+	watermarkText = "Neverdies",
+	keybindList = false,
+	watermarkCorner = 1,
+	notificationsEnabled = true,
+	notificationDuration = 3,
+	notificationAccentEnabled = true,
+	notificationAccent = NeverdiesLib.rgb(147, 130, 246, 1),
+	notificationPosition = 1,
+
+	speedEnabled = false,
+	speedKey = Enum.KeyCode.V,
+	speedMode = 0,
+	speedValue = 55,
+	jumpPower = 100,
+	infiniteJump = false,
+	autoBunnyhop = false,
+	speedBindEnabled = false,
+	speedBindKey = Enum.KeyCode.B,
+	speedBindMode = 1,
+	speedAccel = 10,
+	speedTrailColor = NeverdiesLib.rgb(147, 130, 246, 1),
+	speedModeSelect = 1,
+	speedPrefix = "[ND]",
+
+	flightEnabled = false,
+	flightKey = Enum.KeyCode.G,
+	flightMode = 0,
+	flightSpeed = 80,
+	flightNoclip = false,
+	flightAnchor = false,
+	flightVertical = 25,
+	cameraLock = false,
+	flightFov = 70,
+	flightOutlineColor = NeverdiesLib.rgb(147, 130, 246, 1),
+	flightBindKey = Enum.KeyCode.H,
+	flightBindMode = 1,
+
+	antiAfk = false,
+	autoReconnect = false,
+	rejoinDelay = 5,
+	kickMessage = "Reconnected",
+	menuKey = Enum.KeyCode.RightShift,
+	menuMode = 1,
+	menuAnimations = true,
+	configFolder = "TridentND",
+	notifCorner = 1,
+
+	autoJump = false,
+	slideCrouch = false,
+	moveFriction = 10,
+	moveMode = 1,
+	sprintKey = Enum.KeyCode.LeftShift,
+	sprintMode = 1,
+	autoSprint = false,
+	autoSprintKey = Enum.KeyCode.LeftShift,
+	autoSprintMode = 0,
+	moveIndicatorColor = NeverdiesLib.rgb(147, 130, 246, 1),
+	indicatorText = "[ND]",
+}
+
+local Window = NeverdiesLib.new({
+	title = "Neverdies",
+	toggle_key = Enum.KeyCode.RightShift,
+	intro = cfg.menuAnimations,
+})
+
+local function notify(title, text)
+	if cfg.notificationsEnabled == false then return end
+	Window:Notify(title, text, cfg.notificationDuration or 3, NeverdiesLib.toColor3(cfg.notificationAccent))
+end
+
+local aimTab = Window:tab("Aim")
+
+local aimbotSub = aimTab:subtab("Aimbot")
+local aimLeft = aimbotSub:section("Aimbot", "left")
+aimLeft:toggle_bind("Enabled", cfg, "aimEnabled", cfg, "aimKey", cfg, "aimMode", function(v)
+	notify("Aimbot", v and "Enabled" or "Disabled")
+end)
+aimLeft:toggle("Visible check", cfg, "aimVisible")
+aimLeft:toggle_color("Show FOV", cfg, "aimShowFov", cfg.aimFovColor)
+aimLeft:toggle("Team check", cfg, "aimTeamCheck")
+aimLeft:slider_int("FOV", cfg, "aimFov", 1, 360)
+aimLeft:slider_float("Smoothness", cfg, "aimSmooth", 0.1, 12, "%.2f")
+aimLeft:dropdown("Priority", cfg, "aimPriority", { "Crosshair", "Distance", "Health" })
+aimLeft:accent_button("Reset aim settings", function()
+	cfg.aimFov = 120
+	cfg.aimSmooth = 4
+	cfg.aimVisible = true
+	cfg.aimPriority = 1
+	notify("Aimbot", "Settings reset")
+end)
+
+local aimRight = aimbotSub:section("Target", "right")
+aimRight:toggle_bind("Prediction", cfg, "aimPredEnabled", cfg, "aimPredKey", cfg, "aimPredMode")
+aimRight:slider_float("Prediction X", cfg, "aimPrediction", 0, 0.3, "%.2f")
+aimRight:colorpicker("Target color", cfg.aimTargetColor)
+aimRight:bind("Activation key", cfg, "aimActivationKey", "aimActivationMode")
+aimRight:button("Copy config", function()
+	notify("Clipboard", "Configuration copied (example)")
+end)
+aimRight:input("Target part", cfg, "aimPart")
+
+local silentSub = aimTab:subtab("Silent Aim")
+local silentLeft = silentSub:section("Silent Aim", "left")
+silentLeft:toggle_bind("Enabled", cfg, "silentEnabled", cfg, "silentKey", cfg, "silentMode")
+silentLeft:toggle("Visible check", cfg, "silentVisible")
+silentLeft:toggle_color("Show FOV", cfg, "silentShowFov", cfg.silentFovColor)
+silentLeft:slider_int("FOV", cfg, "silentFov", 1, 500)
+silentLeft:slider_float("Hit chance", cfg, "silentHitChance", 0, 100, "%.0f%%")
+silentLeft:dropdown("Hitbox", cfg, "silentHitbox", { "Head", "Torso", "Nearest" })
+silentLeft:accent_button("Apply silent aim", function()
+	notify("Silent Aim", "Applied example settings")
+end)
+
+local silentRight = silentSub:section("Resolver", "right")
+silentRight:toggle("Resolver enabled", cfg, "resolverEnabled")
+silentRight:slider_float("Delay", cfg, "resolverDelay", 0, 0.5, "%.2f")
+silentRight:bind("Resolver key", cfg, "resolverKey", "resolverMode")
+silentRight:colorpicker("Resolver color", cfg.resolverColor)
+silentRight:button("Reset", function()
+	cfg.silentFov = 220
+	cfg.silentHitChance = 100
+	notify("Silent Aim", "Reset")
+end)
+silentRight:input("Resolver tag", cfg, "resolverTag")
+
+local triggerSub = aimTab:subtab("Triggerbot")
+local triggerLeft = triggerSub:section("Triggerbot", "left")
+triggerLeft:toggle_bind("Enabled", cfg, "triggerEnabled", cfg, "triggerKey", cfg, "triggerMode")
+triggerLeft:slider_int("Delay (ms)", cfg, "triggerDelay", 0, 500)
+triggerLeft:slider_int("FOV", cfg, "triggerFov", 1, 180)
+triggerLeft:toggle_color("Show FOV", cfg, "triggerShowFov", cfg.triggerFovColor)
+triggerLeft:toggle("Team check", cfg, "triggerTeamCheck")
+triggerLeft:accent_button("Reset trigger", function()
+	cfg.triggerDelay = 35
+	cfg.triggerFov = 8
+	notify("Triggerbot", "Reset")
+end)
+
+local triggerRight = triggerSub:section("Filters", "right")
+triggerRight:toggle("Ignore sleepers", cfg, "triggerIgnoreSleepers")
+triggerRight:toggle("Weapons only", cfg, "triggerWeaponsOnly")
+triggerRight:dropdown("Trigger mode", cfg, "triggerFilterMode", { "Hold", "Toggle", "Always" })
+triggerRight:bind("Trigger bind", cfg, "triggerBindKey", "triggerBindMode")
+triggerRight:colorpicker("Highlight color", cfg.triggerHighlightColor)
+triggerRight:button("Test trigger", function()
+	notify("Triggerbot", "Example notification")
+end)
+
+local visualsTab = Window:tab("Visuals")
+
+local playersSub = visualsTab:subtab("Players")
+local playersLeft = playersSub:section("Player ESP", "left")
+playersLeft:toggle_bind("Enabled", cfg, "espEnabled", cfg, "espKey", cfg, "espMode")
+playersLeft:toggle_color("Box", cfg, "espBox", cfg.espBoxColor)
+playersLeft:toggle("Health bar", cfg, "espHealth")
+playersLeft:toggle("Name", cfg, "espName")
+playersLeft:toggle("Distance", cfg, "espDistance")
+playersLeft:slider_int("Box thickness", cfg, "espThickness", 1, 6)
+playersLeft:slider_float("Max distance", cfg, "espMaxDistance", 100, 3000, "%.0f")
+playersLeft:dropdown("Box style", cfg, "espStyle", { "2D Box", "Corner Box", "Skeleton" })
+
+local playersRight = playersSub:section("Chams", "right")
+playersRight:toggle_bind("Chams", cfg, "chamsEnabled", cfg, "chamsKey", cfg, "chamsMode")
+playersRight:colorpicker("Fill color", cfg.chamsFill)
+playersRight:colorpicker("Outline color", cfg.chamsOutline)
+playersRight:slider_float("Transparency", cfg, "chamsTransparency", 0, 1, "%.2f")
+playersRight:section("Tracers")
+playersRight:toggle_color("Tracers", cfg, "tracersEnabled", cfg.tracersColor)
+playersRight:slider_float("Lifetime", cfg, "tracersLifetime", 0.1, 4, "%.1f")
+playersRight:slider_float("Thickness", cfg, "tracersThickness", 0.05, 1, "%.2f")
+
+local worldSub = visualsTab:subtab("World")
+local worldLeft = worldSub:section("World ESP", "left")
+worldLeft:toggle_color("Ores", cfg, "espOres", cfg.espOresColor)
+worldLeft:toggle_color("Chests", cfg, "espChests", cfg.espChestsColor)
+worldLeft:toggle("NPCs", cfg, "espNpcs")
+worldLeft:toggle("Animals", cfg, "espAnimals")
+worldLeft:toggle("Dropped items", cfg, "espItems")
+worldLeft:slider_int("Text size", cfg, "worldTextSize", 10, 24)
+worldLeft:dropdown("Label mode", cfg, "worldLabelMode", { "Name", "Distance", "Name + Distance" })
+
+local worldRight = worldSub:section("Environment", "right")
+worldRight:toggle("Fullbright", cfg, "fullbright")
+worldRight:toggle("No fog", cfg, "noFog")
+worldRight:toggle_color("Ambient", cfg, "ambientEnabled", cfg.ambientColor)
+worldRight:slider_float("Field of view", cfg, "cameraFov", 50, 120, "%.0f")
+worldRight:button("Reset world", function()
+	cfg.fullbright = false
+	cfg.noFog = false
+	cfg.cameraFov = 70
+	notify("World", "Reset environment settings")
+end)
+
+local interfaceSub = visualsTab:subtab("Interface")
+local interfaceLeft = interfaceSub:section("Watermark", "left")
+interfaceLeft:toggle("Enabled", cfg, "watermarkEnabled")
+interfaceLeft:colorpicker("Watermark color", cfg.watermarkColor)
+interfaceLeft:input("Watermark text", cfg, "watermarkText")
+interfaceLeft:toggle("Keybinds list", cfg, "keybindList")
+interfaceLeft:slider_int("Corner", cfg, "watermarkCorner", 1, 4)
+
+local interfaceRight = interfaceSub:section("Notifications", "right")
+interfaceRight:toggle("Enabled", cfg, "notificationsEnabled")
+interfaceRight:slider_float("Duration", cfg, "notificationDuration", 1, 8, "%.1f")
+interfaceRight:toggle_color("Accent", cfg, "notificationAccentEnabled", cfg.notificationAccent)
+interfaceRight:dropdown("Position", cfg, "notificationPosition", { "Top right", "Top left", "Bottom right", "Bottom left" })
+interfaceRight:accent_button("Test notification", function()
+	notify("Neverdies", "Example notification", 3)
+end)
+
+local movementTab = Window:tab("Movement")
+
+local speedSub = movementTab:subtab("Speed")
+local speedLeft = speedSub:section("Speed", "left")
+speedLeft:toggle_bind("Enabled", cfg, "speedEnabled", cfg, "speedKey", cfg, "speedMode")
+speedLeft:slider_int("Speed", cfg, "speedValue", 16, 300)
+speedLeft:slider_int("Jump power", cfg, "jumpPower", 50, 300)
+speedLeft:toggle("Infinite jump", cfg, "infiniteJump")
+speedLeft:toggle("Auto bunnyhop", cfg, "autoBunnyhop")
+speedLeft:toggle_bind("Speed bind", cfg, "speedBindEnabled", cfg, "speedBindKey", cfg, "speedBindMode")
+
+local speedRight = speedSub:section("Extras", "right")
+speedRight:slider_float("Acceleration", cfg, "speedAccel", 1, 20, "%.1f")
+speedRight:colorpicker("Trail color", cfg.speedTrailColor)
+speedRight:dropdown("Mode", cfg, "speedModeSelect", { "Velocity", "CFrame", "Key-based" })
+speedRight:button("Reset speed", function()
+	cfg.speedValue = 55
+	cfg.jumpPower = 100
+	notify("Speed", "Reset")
+end)
+speedRight:input("Prefix", cfg, "speedPrefix")
+
+local flightSub = movementTab:subtab("Flight")
+local flightLeft = flightSub:section("Flight", "left")
+flightLeft:toggle_bind("Enabled", cfg, "flightEnabled", cfg, "flightKey", cfg, "flightMode")
+flightLeft:slider_int("Speed", cfg, "flightSpeed", 10, 300)
+flightLeft:toggle("Noclip", cfg, "flightNoclip")
+flightLeft:toggle("Anchor on toggle", cfg, "flightAnchor")
+flightLeft:slider_float("Vertical speed", cfg, "flightVertical", 5, 100, "%.0f")
+flightLeft:accent_button("Reset flight", function()
+	cfg.flightSpeed = 80
+	cfg.flightNoclip = false
+	notify("Flight", "Reset")
+end)
+
+local flightRight = flightSub:section("Camera", "right")
+flightRight:toggle("Camera lock", cfg, "cameraLock")
+flightRight:slider_int("FOV", cfg, "flightFov", 50, 140)
+flightRight:colorpicker("Outline color", cfg.flightOutlineColor)
+flightRight:bind("Bind", cfg, "flightBindKey", "flightBindMode")
+flightRight:button("Test", function()
+	notify("Flight", "Example notification")
+end)
+
+local movMiscSub = movementTab:subtab("Misc")
+local movMiscLeft = movMiscSub:section("Movement extras", "left")
+movMiscLeft:toggle("Auto jump", cfg, "autoJump")
+movMiscLeft:toggle("Slide on crouch", cfg, "slideCrouch")
+movMiscLeft:slider_int("Friction", cfg, "moveFriction", 1, 100)
+movMiscLeft:dropdown("Mode", cfg, "moveMode", { "Normal", "Fast", "Silent" })
+movMiscLeft:accent_button("Reset movement", function()
+	notify("Movement", "Reset extras")
+end)
+
+local movMiscRight = movMiscSub:section("Input", "right")
+movMiscRight:bind("Sprint key", cfg, "sprintKey", "sprintMode")
+movMiscRight:toggle_bind("Auto sprint", cfg, "autoSprint", cfg, "autoSprintKey", cfg, "autoSprintMode")
+movMiscRight:colorpicker("Indicator color", cfg.moveIndicatorColor)
+movMiscRight:input("Indicator text", cfg, "indicatorText")
+
+local miscTab = Window:tab("Misc")
+
+local utilitySub = miscTab:subtab("Utility")
+local utilityLeft = utilitySub:section("Utility", "left")
+utilityLeft:toggle("Anti AFK", cfg, "antiAfk")
+utilityLeft:toggle("Auto reconnect", cfg, "autoReconnect")
+utilityLeft:slider_int("Rejoin delay", cfg, "rejoinDelay", 1, 60)
+utilityLeft:input("Kick message", cfg, "kickMessage")
+utilityLeft:button("Copy job id", function()
+	notify("Utility", "Job ID copied (example)")
+end)
+utilityLeft:accent_button("Rejoin server", function()
+	notify("Utility", "Rejoin requested (example)")
+end)
+
+local settingsRight = utilitySub:section("Settings", "right")
+settingsRight:toggle("Intro animation", cfg, "menuAnimations", function(v)
+	Window.Intro = v
+end)
+settingsRight:bind("Menu toggle", cfg, "menuKey", "menuMode", function(key)
+	if key then Window:SetToggleKey(key) end
+end)
+settingsRight:input("Config folder", cfg, "configFolder")
+settingsRight:dropdown("Notification corner", cfg, "notifCorner", { "Top right", "Top left", "Bottom right", "Bottom left" })
+settingsRight:button("Test notification", function()
+	notify("Settings", "Example notification")
+end)
+settingsRight:accent_button("Destroy menu", function()
+	Window:Destroy()
+end)
+settingsRight:button("Close menu", function()
+	Window:SetVisible(false)
+end)
+
+if type(getgenv) == "function" then
+	local env = getgenv()
+	env.__NeverdiesLib = NeverdiesLib
+	env.__NeverdiesMenuWindow = Window
+end
+
+notify("Neverdies", "Menu loaded. Press RSHIFT to toggle.", 4)
